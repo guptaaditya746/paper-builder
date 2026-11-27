@@ -32,3 +32,18 @@ def test_fake_build_writes_everything_and_the_report(tmp_path):
         assert words in page, words
     e = build.estimate(data, s)
     assert e["paragraphs"] > 0 and e["total"]["calls"] >= e["paragraphs"] and e["notes"] == s.notes
+
+
+def test_build_only_some_papers_keeps_the_others(tmp_path):
+    data = read_yaml((ROOT / "examples" / "caching-demo.yaml").read_text(encoding="utf-8"))
+    data["defaults"].pop("pages", None)
+    s = config.settings({"cache_dir": str(tmp_path / "cache"), "roles": {
+        "writer": {"provider": "fake"}, "verifier": {"provider": "fake", "model": "v"},
+        "reader": {"provider": "fake", "model": "r"}}}, tmp_path)
+    out = tmp_path / "out"
+    build.build(data, s, out, fake=fake)
+    keep = (out / "papers" / "P2.json").read_text()
+    (out / "papers" / "P2.json").write_text(keep.replace("\"text\": \"", "\"text\": \"KEPT "), encoding="utf-8")
+    r = build.build(data, s, out, fake=fake, only={"P3"})
+    assert r["papers"]["ok"] == 10
+    assert "KEPT " in (out / "papers" / "P2.json").read_text()      # not written again

@@ -85,8 +85,8 @@ A 6-page version of the same papers (`pages: 6`, free prose around the same plan
 - Fact recall: 74/79.
 - Words per paper: 5,150 to 5,700.
 - Additions found by the blind reader: 1,607, unlabelled.
-- Contradictions: 4, all in P3.
-- Real cost: $1.46.
+- Contradictions: 0.
+- Real cost: $1.55 in total. That is $1.46 for the build and $0.08 to write P3 again.
 
 ## Ready-made schemas
 

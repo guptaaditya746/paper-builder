@@ -130,8 +130,10 @@ def repairer(caller: llm.Caller, plan: dict[str, Any], world: dict[str, Any]):
 
 
 def build(data: dict[str, Any], s: config.Settings, out: Path, fake: llm.FakeModel | None = None,
-          writer: Any | None = None) -> dict[str, Any]:
-    """Run every step and write the outputs into `out`. Returns report.json's content."""
+          writer: Any | None = None, only: set[str] | None = None) -> dict[str, Any]:
+    """Run every step and write the outputs into `out`. Returns report.json's content. With `only` (paper ids), only
+    those papers are written again; the others are read from `out` as an earlier build left them (their plans must
+    not have changed), and every paper is verified again (unchanged calls come from the cache)."""
     t0 = time.monotonic()
     out = Path(out)
     probs = [p for p in lint.lint(data) if p.level == "error"]
@@ -141,6 +143,8 @@ def build(data: dict[str, Any], s: config.Settings, out: Path, fake: llm.FakeMod
     world, plans = st["world"], st["plans"]
     files.write_json(out / "solution.json", st["solution"])
     files.write_json(out / "world.json", world)
+    old_plans = {p["paper"]: p for p in json.loads((out / "plans.json").read_text(encoding="utf-8"))} \
+        if only and (out / "plans.json").is_file() else {}
     files.write_json(out / "plans.json", plans)
     caller = llm.Caller(s, out, fake=fake)
     wr = writer or (write.FakeWriter() if s.role("writer").provider == "fake" else LLMWriter(caller))
@@ -166,9 +170,15 @@ def build(data: dict[str, Any], s: config.Settings, out: Path, fake: llm.FakeMod
                     g["text"], g["attempt"] = fixed[g["id"]], 2
             files.write_json(out / "drafts" / f"{plan['paper']}.repaired.json", after)
         return d, paper
-    done = llm.pmap(one, plans, workers=par)
-    papers = [p for _, p in done]
-    for p in papers:
+    if only:
+        for pl in plans:
+            if pl["paper"] not in only and old_plans.get(pl["paper"], pl) != pl:
+                raise ValueError(f"{pl['paper']}: its plan changed since the last build; rebuild it too")
+    todo = [pl for pl in plans if not only or pl["paper"] in only]
+    done = {p["paper"]: p for _, p in llm.pmap(one, todo, workers=par)}
+    papers = [done.get(pl["paper"]) or json.loads((out / "papers" / f"{pl['paper']}.json").read_text(encoding="utf-8"))
+              for pl in plans]
+    for p in done.values():
         files.write_json(out / "papers" / f"{p['paper']}.json", p)
         if p["status"] == "ok":
             files.write_text(out / "papers" / f"{p['paper']}.md", p["text"])

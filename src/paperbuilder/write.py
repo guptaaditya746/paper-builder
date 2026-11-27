@@ -66,6 +66,12 @@ FREE_RULE = (
     "`style.words` words. {hint} You may name the entities in `style.names`. Give no numbers or digits, no measured "
     "results, no comparison of how well one entity does against another, and nothing the study found; never mention "
     "the input, the facts list, these rules or what you can or cannot write.")
+STUDY_RULE = (
+    "`style.study` says how this paper's study was run: its kind, its workload and its hardware. It is context, not a "
+    "fact to state with markers. When you describe the study, describe it only this way, and never describe a "
+    "different kind of study (for example a simulator, or a production deployment, when it is a lab experiment).")
+STUDY_CONTEXT = ("method", "experimental_setup")      # free paragraphs that get the study as context
+
 SECTION_HINT = {
     "introduction": "Motivate the problem: why it matters, what is hard about it, and what this paper sets out to do.",
     "related_work": "Describe the lines of earlier work and how this paper's approach differs in its idea; you may "
@@ -498,6 +504,18 @@ def _own_names(world: dict[str, Any], pid: str) -> list[str]:
     return [world["entities"][e]["name"] for e in ids if e in world["entities"]]
 
 
+def _study_context(world: dict[str, Any], pid: str) -> list[dict[str, Any]]:
+    """How each study of the paper was run, from its study fact: kind (in words), then its setting by kind."""
+    from paperbuilder.studies import KIND_WORDS
+    out = []
+    for f in world["facts"]:
+        if f["kind"] == "study" and f["paper"] == pid:
+            names = {k: [world["entities"][e]["name"] for e in ids if e in world["entities"]]
+                     for k, ids in f["setting"].items()}
+            out.append({"kind": KIND_WORDS[f["study_kind"]], **names})
+    return out
+
+
 def requests(plan: dict[str, Any], world: dict[str, Any], settings: dict[str, Any] | None = None
              ) -> tuple[list[ParagraphRequest], dict[str, dict[str, Any]], list[dict[str, Any]]]:
     """The paragraph requests of one plan, with the numbers table and the tables code made for them."""
@@ -513,6 +531,7 @@ def requests(plan: dict[str, Any], world: dict[str, Any], settings: dict[str, An
     nums = Numbers()
     runs_said: set[str] = set()
     own_names = _own_names(world, plan["paper"])
+    study_ctx = _study_context(world, plan["paper"])
 
     # where each part of a distributed fact sits, and which placement of a fact carries its numbers
     part_section: dict[tuple[str, int], str] = {}
@@ -588,6 +607,9 @@ def requests(plan: dict[str, Any], world: dict[str, Any], settings: dict[str, An
                 if empty:
                     p_style["names"] = own_names
                     rules.append(FREE_RULE.replace("{hint}", SECTION_HINT.get(sec["name"], "")))
+                    if sec["name"] in STUDY_CONTEXT and study_ctx:
+                        p_style["study"] = study_ctx
+                        rules.append(STUDY_RULE)
                 else:
                     rules.append(LENGTH_RULE)
             elif empty:

@@ -72,3 +72,13 @@ def test_without_pages_nothing_is_added():
     data["defaults"].pop("pages")
     st = build.plans_for(data)
     assert not any("words" in g for p in st["plans"] for s in p["sections"] for g in s["paragraphs"])
+
+
+def test_free_method_and_setup_paragraphs_get_the_study_as_context(six):
+    _, st = six
+    plan = next(p for p in st["plans"] if st["world"]["papers"][p["paper"]]["studies"])
+    reqs, _, _ = write.requests(plan, st["world"])
+    free = [r for r in reqs if not (r.facts or r.claims or r.tables)]
+    ctx = [r for r in free if r.section in ("method", "experimental_setup")]
+    assert ctx and all(r.style["study"][0]["kind"] and write.STUDY_RULE in r.rules for r in ctx)
+    assert not any("study" in r.style for r in free if r.section not in ("method", "experimental_setup"))

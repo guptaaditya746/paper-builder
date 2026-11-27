@@ -67,7 +67,7 @@ def cmd_estimate(path: str, cfg: str = "config.yaml", out: str | None = None) ->
     return 0
 
 
-def cmd_build(path: str, cfg: str = "config.yaml", out: str | None = None) -> int:
+def cmd_build(path: str, cfg: str = "config.yaml", out: str | None = None, papers: str | None = None) -> int:
     from pathlib import Path
 
     from paperbuilder import build
@@ -75,7 +75,8 @@ def cmd_build(path: str, cfg: str = "config.yaml", out: str | None = None) -> in
         return 1
     data, s = _load(path, cfg)
     dest = Path(out or Path("runs") / str(data["dataset"]))
-    r = build.build(data, s, dest)
+    only = {p.strip() for p in papers.split(",") if p.strip()} if papers else None
+    r = build.build(data, s, dest, only=only)
     print(f"\n{r['papers']['ok']} of {r['papers']['planned']} papers ok -> {dest / 'report.html'}")
     return 0 if r["papers"]["ok"] == r["papers"]["planned"] else 1
 
@@ -179,6 +180,9 @@ def main(argv: list[str] | None = None) -> int:
             sp.add_argument("--config", default="config.yaml", help="model roles (see config.example.yaml)")
             sp.add_argument("--out", default=None, help="output folder (default runs/<dataset>"
                             + ("-variant-<fact>)" if name == "variant" else ")"))
+        if name == "build":
+            sp.add_argument("--papers", default=None, help="write only these papers again, e.g. P3,P5 (the others "
+                                                           "are kept from the earlier build in --out)")
         if name == "variant":
             sp.add_argument("--change", required=True, help="<fact-id>=<new value>, e.g. R1=53.0 (a result fact)")
             sp.add_argument("--base", default=None, help="the base build's folder (default runs/<dataset>)")
@@ -194,6 +198,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_export(a.run_dir, a.to, a.out, a.domain)
     if a.command == "realism":
         return cmd_realism(a.sample, a.papers, a.out)
+    if a.command == "build":
+        return cmd_build(a.input, a.config, a.out, a.papers)
     if a.command in ("estimate", "build", "reverify"):
         return COMMANDS[a.command][1](a.input, a.config, a.out)
     return COMMANDS[a.command][1](a.input)
