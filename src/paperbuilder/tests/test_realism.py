@@ -8,6 +8,7 @@ import math
 import pytest
 
 from paperbuilder import packs, realism
+from paperbuilder.config import SAME_MODEL_NOTE
 from paperbuilder.text import alias_table, split_rules
 
 LAW = packs.field("law")
@@ -290,7 +291,6 @@ class FakeReader:
         return {"read": True, "calls": [{"tool": t} for t in self.tools], "dropped": 1, "repaired": 0}
 
 
-@pytest.mark.skip(reason="needs blind reader, phase 5")
 def test_read_kinds_counts_tools_and_stops_at_budget() -> None:
     items = [("real", "R1", "s0", "a"), ("real", "R1", "s1", "b"), ("synthetic", "X-1", "s0", "c")]
     counts, stats, complete = realism.read_kinds(FakeReader(["add_relation", "add_effect", "add_relation"]), items,
@@ -302,7 +302,6 @@ def test_read_kinds_counts_tools_and_stops_at_budget() -> None:
     assert not complete and stats["skipped_budget"] == 2 and stats["read"] == 1
 
 
-@pytest.mark.skip(reason="needs blind reader, phase 5")
 def test_kinds_result_marks_judge_and_same_model_note() -> None:
     plan = {"synthetic": ["X-0", "X-1"], "real": ["R0"], "writers": {"X-0": "claude-haiku-5-5",
                                                                       "X-1": "qwen (orch-model)"}}
@@ -310,13 +309,12 @@ def test_kinds_result_marks_judge_and_same_model_note() -> None:
     out = realism.kinds_result("law", plan, counts, {"read": 3}, True, {"usd": 0.1})
     syn = {p["paper"]: p for p in out["synthetic"]["papers"]}
     assert out["judge"] == "claude-haiku-5-5" and all(p["judge"] == "claude-haiku-5-5" for p in syn.values())
-    assert syn["X-0"]["note"] == "same model as writer" and "note" not in syn["X-1"]
-    assert out["synthetic"]["by_writer"]["claude-haiku-5-5"]["note"] == "same model as writer"
+    assert syn["X-0"]["note"] == SAME_MODEL_NOTE and "note" not in syn["X-1"]
+    assert out["synthetic"]["by_writer"]["claude-haiku-5-5"]["note"] == SAME_MODEL_NOTE
     assert "1 of 2" in out["synthetic"]["note"]
     assert out["real"]["kinds"] == {"add_attr": 3} and out["synthetic"]["kinds"] == {"add_effect": 2, "add_relation": 1}
 
 
-@pytest.mark.skip(reason="needs blind reader, phase 5")
 def test_compare_domain_small_sample_and_kinds_join_holm(tmp_path) -> None:
     rd = _real_dir(tmp_path, 3)
     rows, _, n = realism.measure_real(rd, "law")

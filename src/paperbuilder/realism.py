@@ -7,7 +7,7 @@ sides:
     hedges     hedging words per 100 words (fixed list HEDGES)
     cites      citations per 100 words (CITATION patterns: [12], ^(4-5)^, (Smith et al., 2019), Smith (2019),
                "the Braliram 2023 study", "A v. B (Court, 2017)")
-    numbers    numbers per 100 words (paperbuilder.numspans.numbers_in, after names and citations are masked)
+    numbers    numbers per 100 words (paperbuilder.text.numbers_in, after names and citations are masked)
 
 The fifth property, the share of each fact kind, comes from the blind reader (Part C); `chi2_cramers_v` takes two
 count tables. `compare` runs the two-sample Kolmogorov-Smirnov test per property and the chi-square test, applies
@@ -37,9 +37,9 @@ reported with its n and marked "small sample" (Aditya, 26 Nov 2026: law, n = 24)
     python -m paperbuilder.realism real --data ../../data --realism-dir ../../data/cache/realism
 
 `kinds` (model calls): fact kinds of KIND_SAMPLE real and KIND_SAMPLE synthetic papers per field (synthetic sample
-stratified by writer, readback.sample_papers), read section by section by readback.Reader with Haiku only (JUDGE);
+stratified by writer, reader.sample_papers), read paragraph by paragraph by reader.Reader with Haiku only (JUDGE);
 cached under data/cache/realism/haiku/<domain>; no new section is started once all Haiku calls there cost --budget.
-Every count carries "judge"; synthetic papers written by Haiku carry "same model as writer".
+Every count carries "judge"; synthetic papers written by Haiku carry config.SAME_MODEL_NOTE.
 
     python -m paperbuilder.realism kinds --data ../../data --realism-dir ../../data/cache/realism \
         --fields medicine law materials llm --budget 14.5 [--max-sections 10] [--plan-only]
@@ -680,12 +680,12 @@ def sample_real(papers: list[dict[str, Any]], n: int = KIND_SAMPLE, seed: int = 
 
 def read_kinds(reader, items: list[tuple[str, str, str, str]], spent: Callable[[], float], budget: float,
                workers: int = 8) -> tuple[dict[str, dict[str, int]], dict[str, int], bool]:
-    """Read (side, paper id, section key, section text) items with readback.Reader-like `reader.read(pid, sec, md)`
+    """Read (side, paper id, section key, section text) items with reader.Reader-like `reader.read(pid, sec, md)`
     and count valid calls per tool. Stops starting new sections once spent() >= budget. Returns ({paper: {tool:
     count}}, {"sections", "read", "skipped_budget", "rejected", "repaired"}, complete)."""
     from concurrent.futures import ThreadPoolExecutor
 
-    from paperbuilder.readback import Section
+    from paperbuilder.reader import Section
     counts: dict[str, dict[str, int]] = {}
     stats = {"sections": len(items), "read": 0, "unread": 0, "skipped_budget": 0, "rejected": 0, "repaired": 0}
 
@@ -711,9 +711,8 @@ def read_kinds(reader, items: list[tuple[str, str, str, str]], spent: Callable[[
 
 def kinds_plan(field_name: str, seed_dir: Path, ds_dir: Path, realism_dir: Path, n: int = KIND_SAMPLE
                ) -> dict[str, Any]:
-    """The fixed-seed sample of both sides and their sections (readback.sections), no model calls."""
-    from paperbuilder.numspans import writer_of
-    from paperbuilder.readback import sample_papers, sections
+    """The fixed-seed sample of both sides and their sections (reader.sections), no model calls."""
+    from paperbuilder.reader import sample_papers, sections, writer_of
     man = json.loads((seed_dir / "paperbuilder.json").read_text(encoding="utf-8"))
     syn = sample_papers(man["papers"], n, KIND_SEED)
     real = sample_real(real_papers(realism_dir, field_name), n, KIND_SEED)
@@ -721,7 +720,7 @@ def kinds_plan(field_name: str, seed_dir: Path, ds_dir: Path, realism_dir: Path,
     writers = {}
     for p in syn:
         md = (ds_dir / p["id"] / "paper.md").read_text(encoding="utf-8")
-        writers[p["id"]] = p.get("writer") or writer_of(p)
+        writers[p["id"]] = writer_of(p)
         items += [("synthetic", p["id"], f"s{i}", s.text(md)) for i, s in enumerate(sections(md))]
     for p in real:
         md = (realism_dir / field_name / f"{p['id']}.md").read_text(encoding="utf-8")
@@ -733,8 +732,8 @@ def kinds_plan(field_name: str, seed_dir: Path, ds_dir: Path, realism_dir: Path,
 def kinds_result(field_name: str, plan: Mapping[str, Any], counts: Mapping[str, Mapping[str, int]],
                  stats: Mapping[str, int], complete: bool, cost: Any) -> dict[str, Any]:
     """realism_kinds.json: per-paper tool counts on both sides, marked with the judge and, for synthetic papers
-    written by the judge model, "same model as writer"."""
-    from paperbuilder.numspans import SAME_MODEL_NOTE
+    written by the judge model, config.SAME_MODEL_NOTE."""
+    from paperbuilder.config import SAME_MODEL_NOTE
     syn = []
     for pid in plan["synthetic"]:
         w = plan["writers"][pid]
@@ -753,24 +752,32 @@ def kinds_result(field_name: str, plan: Mapping[str, Any], counts: Mapping[str, 
             by_writer[w]["note"] = SAME_MODEL_NOTE
     n_same = sum(r["writer"] == JUDGE for r in syn)
     return {"field": field_name, "judge": JUDGE, "complete": complete, "cost": cost, "stats": dict(stats),
-            "sample": {"n": KIND_SAMPLE, "seed": KIND_SEED, "synthetic": "readback.sample_papers (stratified by "
+            "sample": {"n": KIND_SAMPLE, "seed": KIND_SEED, "synthetic": "reader.sample_papers (stratified by "
                        "writer)", "real": "random.sample of the downloaded real papers"},
-            "kinds_are": "valid reader tool calls (paperbuilder.facttools) per section, readback.Reader, prompt "
-                         "readback_v1; sections from readback.sections on both sides",
+            "kinds_are": "placed reader claim kinds per section, reader.Reader (one call per paragraph), prompt "
+                         "read_paragraph_v1; sections from reader.sections on both sides",
             "real": {"papers": real, "kinds": kind_counts(real), "judge": JUDGE, "note": REAL_KINDS_NOTE},
             "synthetic": {"papers": syn, "kinds": kind_counts(syn), "judge": JUDGE, "by_writer": by_writer,
                           "note": f"{n_same} of {len(syn)} synthetic papers written by {JUDGE}: {SAME_MODEL_NOTE}"
                           if n_same else ""}}
 
 
-def kinds_caller(field_name: str, out_dir: Path, genre: str = "argument"):
-    from paperbuilder.config import Settings
+def kinds_caller(out_dir: Path):
+    """A caller whose reader is JUDGE on the Anthropic API (key ANTHROPIC_API_KEY), cached and logged in out_dir."""
+    from paperbuilder import config
     from paperbuilder.llm import Caller
-    from paperbuilder.readback import JUDGE_ROLE, READER_ROLE
-    s = Settings(field=field_name, genre=genre, models={READER_ROLE: {"model": JUDGE, "max_parallel": 8},
-                                                        JUDGE_ROLE: {"model": JUDGE, "max_parallel": 8}},
-                 out=str(out_dir))
-    return Caller(s)
+    from paperbuilder.reader import READER_ROLE
+    role = config.Role(READER_ROLE, "anthropic", JUDGE, max_parallel=8)
+    s = config.Settings({READER_ROLE: role}, Path(out_dir) / "cache", config.env_file())
+    return Caller(s, Path(out_dir))
+
+
+def calls_cost(run_dir: Path) -> dict[str, Any]:
+    """{"usd", "calls", "unknown"} of the calls logged in run_dir/calls.jsonl."""
+    from paperbuilder.llm import calls
+    cs = calls(run_dir)
+    return {"usd": round(sum(c.get("cost_usd") or 0.0 for c in cs), 4), "calls": len(cs),
+            "unknown": sum(c.get("cost_usd") is None for c in cs)}
 
 
 def spent_total(haiku_dir: Path) -> float:
@@ -785,13 +792,11 @@ def spent_total(haiku_dir: Path) -> float:
 
 def run_kinds(field_name: str, seed_dir: Path, ds_dir: Path, realism_dir: Path, budget: float,
               max_sections: int | None = None, cache_dir: Path | None = None) -> dict[str, Any]:
-    """Read the fact-kind sample of one domain with Haiku (readback.Reader, cached under cache_dir). max_sections:
+    """Read the fact-kind sample of one domain with Haiku (reader.Reader, cached under cache_dir). max_sections:
     cost probe, the first sections of each side only (half each)."""
-    from paperbuilder.readback import READER_MODEL, Reader
-    if READER_MODEL != JUDGE:
-        raise SystemExit(f"readback.READER_MODEL is {READER_MODEL}, expected {JUDGE}; stop and report")
-    man = json.loads((seed_dir / "paperbuilder.json").read_text(encoding="utf-8"))
-    caller = kinds_caller(field_name, cache_dir or realism_dir / "haiku" / seed_dir.name, man.get("genre", "argument"))
+    from paperbuilder.reader import Reader
+    run_dir = cache_dir or realism_dir / "haiku" / seed_dir.name
+    caller = kinds_caller(run_dir)
     plan = kinds_plan(field_name, seed_dir, ds_dir, realism_dir)
     items = plan["items"]
     if max_sections is not None:
@@ -799,7 +804,7 @@ def run_kinds(field_name: str, seed_dir: Path, ds_dir: Path, realism_dir: Path, 
         items = [x for x in items if x[0] == "synthetic"][:half] + [x for x in items if x[0] == "real"][:max_sections - half]
     reader = Reader(caller, packs.field(field_name))
     counts, stats, complete = read_kinds(reader, items, lambda: spent_total(realism_dir / "haiku"), budget)
-    out = kinds_result(field_name, plan, counts, stats, complete and max_sections is None, caller.cost())
+    out = kinds_result(field_name, plan, counts, stats, complete and max_sections is None, calls_cost(run_dir))
     out["spent_all_domains_usd"] = round(spent_total(realism_dir / "haiku"), 4)
     out["sections_by_side"] = {s: sum(x[0] == s for x in plan["items"]) for s in ("real", "synthetic")}
     out["chars_by_side"] = {s: sum(len(x[3]) for x in plan["items"] if x[0] == s) for s in ("real", "synthetic")}
