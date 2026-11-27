@@ -229,3 +229,20 @@ def test_world_setting_passes_the_papers_own_setup_and_skips_related_work(built)
     p, rc = _with_sentences(papers[pid], ["Our earlier work used the read-heavy trace."], section="related_work")
     [res] = contradict.check(world, list(plans.values()), [p], [rc])
     assert not [x for x in res["findings"] if x["kind"] == "world_setting"]
+
+
+def test_rather_than_and_far_negations_name_no_kind():
+    assert set(studies.kinds_in("a lab experiment on a test system rather than a production deployment")) == {"lab"}
+
+
+def test_world_setting_skips_kind_words_in_limitations_and_after_a_negation(built):
+    _, world, plans, papers = built
+    f = next(f for f in study_facts(world) if f["study_kind"] == "lab" and len(study_facts(world, f["paper"])) == 1)
+    pid = f["paper"]
+    p, rc = _with_sentences(papers[pid], ["Our workloads cover only part of what production deployments see."],
+                            section="limitations")
+    [res] = contradict.check(world, list(plans.values()), [p], [rc])
+    assert not res["findings"]
+    p, rc = _with_sentences(papers[pid], ["We do not claim that these results carry over to deployment settings."])
+    [res] = contradict.check(world, list(plans.values()), [p], [rc])
+    assert not res["findings"]

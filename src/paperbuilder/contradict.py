@@ -48,6 +48,8 @@ EPS = 1e-9
 OWN = re.compile(r"\b(?:we|our|ours|us|this (?:paper|study|work|article|section|evaluation|experiment)s?|"
                  r"(?:used|reported|measured|studied|shown) here|in these experiments|"
                  r"the experiments? (?:of|in) this)\b", re.I)
+SCOPE_ONLY = {"limitations"}          # says what the study does not cover: no study-kind words judged here
+NEG = re.compile(r"\b(?:not|no|never|nor|without|cannot)\b|n't\b", re.I)
 RUNS_RX = re.compile(r"\b(\d+)\s+(?:independent\s+|repeated\s+|separate\s+)?(?:runs|repetitions|trials|repeats)\b", re.I)
 YEAR_RX = re.compile(r"\b((?:19|20)\d\d)\b")
 
@@ -417,7 +419,13 @@ class _Paper:
         cites = bool(re.search(r"\[\d+(?:\s*[,;]\s*\d+)*\]", quote))     # may describe the cited work's setup
         W = self.W
         named = [] if cites else [e for e in W.find(quote) if W.kind(e) in self.setting_kinds]
-        kinds = {} if cites or not self.own_kinds else kinds_in(quote)
+        kinds = {} if cites or not self.own_kinds or c["section"] in SCOPE_ONLY else kinds_in(quote)
+        sent = self._sentence(c)
+        neg = NEG.search(sent)
+        if neg and kinds:                 # "we do not claim ... deployment settings": a kind word after a negation
+            at = sent.find(quote)
+            kinds = {k: ws for k, ws in kinds.items()
+                     if not any(at >= 0 and sent.find(w, at) > neg.start() for w in ws)}
         runs = [int(m.group(1)) for m in RUNS_RX.finditer(quote)]
         years = [int(m.group(1)) for m in YEAR_RX.finditer(quote)]
         if not (named or kinds or runs or years):

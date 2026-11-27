@@ -130,7 +130,7 @@ Its quote is then compared with the paper's studies (docs/studies.md):
 
 - **Setting:** every workload and condition it names. This is skipped when the quote cites a work with `[n]`,
   because it may describe that work's setup.
-- **Study kind:** lab, simulation or deployment, found with `studies.kinds_in`.
+- **Study kind:** lab, simulation or deployment, found with `studies.kinds_in`. Not judged in limitations (they say what the study does not cover) or after a negation in the same sentence.
 - **Runs:** "N runs / repetitions / trials".
 - **Year:** a year from 1900 to 2099.
 

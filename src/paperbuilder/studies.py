@@ -45,7 +45,7 @@ def kinds_in(text: str) -> dict[str, list[str]]:
     t = norm(text)
     for kind, rx in KIND_RX.items():
         for m in re.finditer(rf"\b(?:{rx})", t, re.I):
-            before = t[max(0, m.start() - 24):m.start()]
+            before = t[max(0, m.start() - 48):m.start()]
             if re.search(r"\b(?:not|no|never|nor|without|instead of|rather than|rather than in)\s+(?:\w+\s+){0,2}$",
                          before, re.I):
                 continue
