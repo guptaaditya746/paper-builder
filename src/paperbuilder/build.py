@@ -147,9 +147,24 @@ def build(data: dict[str, Any], s: config.Settings, out: Path, fake: llm.FakeMod
 
     def one(plan: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
         d = write.draft(plan, world, wr)
-        files.write_json(out / "drafts" / f"{plan['paper']}.json", d)
+        files.write_json(out / "drafts" / f"{plan['paper']}.json", d)          # as written, before any repair
         rep = None if s.role("writer").provider == "fake" else repairer(caller, plan, world)
-        return d, checkstep.run(d, plan, world, rep)
+        fixed: dict[str, str] = {}
+        if rep is not None:
+            inner = rep
+
+            def rep(text: str, problems: list[Any]) -> str:     # noqa: F811  (keeps every repaired paragraph)
+                new = inner(text, problems)
+                fixed[problems[0].paragraph] = new
+                return new
+        paper = checkstep.run(d, plan, world, rep)
+        if fixed:                                                             # the draft after repair
+            after = json.loads(json.dumps(d))
+            for g in after["paragraphs"]:
+                if g["id"] in fixed:
+                    g["text"], g["attempt"] = fixed[g["id"]], 2
+            files.write_json(out / "drafts" / f"{plan['paper']}.repaired.json", after)
+        return d, paper
     done = llm.pmap(one, plans, workers=par)
     papers = [p for _, p in done]
     for p in papers:

@@ -153,8 +153,10 @@ class Caller:
         tin = tout = 0
         known = True
         prompt, output, outcome, attempts = user, None, "rejected", 0
+        replies: list[dict[str, Any]] = []          # every raw reply, rejected ones too
         for attempts in range(1, MAX_REJECTS + 2):
             text, i, o = self._send(role, system, prompt)
+            replies.append({"attempt": attempts, "text": text})
             known = known and i is not None and o is not None
             tin, tout = tin + (i or 0), tout + (o or 0)
             try:
@@ -162,6 +164,7 @@ class Caller:
                 err = (validate(schema, obj) if schema is not None else None) or (check(obj) if check else None)
             except (json.JSONDecodeError, ValueError) as e:
                 obj, err = None, f"the reply is not one JSON object ({e})"
+            replies[-1]["rejected"] = err
             if err is None:
                 output, outcome = obj, "ok"
                 break
@@ -170,7 +173,8 @@ class Caller:
         cost = self._cost(role, tin, tout) if known else (0.0 if role.provider == "fake" else None)
         files.write_json(path, {"role": role.name, "model": role.model, "provider": role.provider, "step": step,
                                 "system": system, "user": user, "schema": schema, "outcome": outcome,
-                                "attempts": attempts, "output": output, "tokens": [tin, tout], "cost": cost})
+                                "attempts": attempts, "output": output, "replies": replies,
+                                "tokens": [tin, tout], "cost": cost})
         self._log(role, step, key, False, outcome, attempts, tin, tout, cost, time.monotonic() - t0)
         return output
 
