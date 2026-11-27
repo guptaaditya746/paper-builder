@@ -6,7 +6,7 @@ Each output file has a JSON Schema in `src/paperbuilder/formats/`. To check a fi
 |---|---|---|
 | `solution.json` | `solution.schema.json` | solve: the facts that make each given answer true |
 | `world.json` | `world.schema.json` | world step, then distractors and background |
-| plans | `plan.schema.json` (Phase 3) | plan step |
+| plans | `plan.schema.json` (see docs/plan.md) | plan step |
 
 ## solution.json
 
