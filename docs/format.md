@@ -8,6 +8,7 @@ Each output file has a JSON Schema in `src/paperbuilder/formats/`. To check a fi
 | `world.json` | `world.schema.json` | world step, then distractors and background |
 | plans | `plan.schema.json` (see docs/plan.md) | plan step |
 | drafts | `draft.schema.json` (see docs/draft.md) | write step: marked paragraph text, one draft per paper |
+| checked papers | `paper.schema.json` (see docs/paper.md) | check step: final Markdown, status, exact positions |
 
 ## solution.json
 
