@@ -10,7 +10,7 @@ Each output file has a JSON Schema in `src/paperbuilder/formats/`. To check a fi
 | drafts | `draft.schema.json` (see docs/draft.md) | write step: marked paragraph text, one draft per paper |
 | checked papers | `paper.schema.json` (see docs/paper.md) | check step: final Markdown, status, exact positions |
 | verdicts | `verdicts.schema.json` (see docs/verdicts.md) | verify step 7a: gates and verifier per span |
-| reader claims | `readclaims.schema.json` (see docs/readclaims.md) | verify step 7b: blind reader's claims, additions |
+| reader claims | `readclaims.schema.json` (see docs/readclaims.md, docs/reader.md) | verify step 7b: blind reader's claims, additions |
 
 ## solution.json
 
