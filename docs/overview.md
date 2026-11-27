@@ -15,7 +15,7 @@ flowchart LR
         WORLD["world<br/>names, papers, years,<br/>citation graph"]
         DIST["distractors + background<br/>true near-miss facts,<br/>facts no question uses"]
         SETUP["study setups + titles<br/>workload, hardware, study kind"]
-        PLAN["plan (one per paper)<br/>which fact goes in which<br/>section, paragraph, level"]
+        PLAN["plan (one per paper)<br/>which fact goes in which<br/>section, paragraph, level;<br/>word budget per section"]
         LINT --> SOLVE --> WORLD --> DIST --> SETUP --> PLAN
     end
 
@@ -59,6 +59,7 @@ Blue: what you give and get. Red: model calls. Everything else is code.
 - **We know where claims go.** Code plans the place of every fact (section, paragraph, sentence or table, difficulty level); the writer only chooses the words, inside markers; code records the exact character positions.
 - **Numbers and citations never come from a model.** They are placeholders the writer must use; code fills them.
 - **The rest of the text is checked, not trusted.** Text between planned facts is free, so a blind reader looks for unplanned statements and a contradiction check compares them with the world.
+- **Length from real papers.** With `pages: 6`, each section gets its share of the words, measured on 250 real CS papers. The writer fills it with free prose around the planted facts (docs/length.md).
 - **Measured, every build.** report.html gives fact recall, writer precision, contradictions (of how many judged claims), repairs, cost and time, with exact 95% intervals.
 
 ## What a paper looks like inside

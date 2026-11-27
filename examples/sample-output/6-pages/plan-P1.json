@@ -1,0 +1,445 @@
+{
+ "format": "paperbuilder.plan/1",
+ "paper": "P1",
+ "sections": [
+  {
+   "name": "abstract",
+   "paragraphs": [
+    {
+     "id": "abs-1",
+     "placements": [],
+     "words": 196
+    }
+   ]
+  },
+  {
+   "name": "introduction",
+   "paragraphs": [
+    {
+     "id": "intro-1",
+     "placements": [],
+     "words": 91
+    },
+    {
+     "id": "intro-2",
+     "placements": [],
+     "words": 91
+    },
+    {
+     "id": "intro-3",
+     "placements": [],
+     "words": 91
+    },
+    {
+     "id": "intro-4",
+     "placements": [],
+     "words": 91
+    },
+    {
+     "id": "intro-5",
+     "placements": [],
+     "words": 91
+    },
+    {
+     "id": "intro-6",
+     "placements": [],
+     "words": 91
+    },
+    {
+     "id": "intro-7",
+     "placements": [],
+     "words": 91
+    }
+   ]
+  },
+  {
+   "name": "method",
+   "paragraphs": [
+    {
+     "id": "method-1",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-2",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-3",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-4",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-5",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-6",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-7",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-8",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-9",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-10",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-11",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-12",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-13",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-14",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-15",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-16",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-17",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-18",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-19",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-20",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-21",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-22",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-23",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-24",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-25",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-26",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-27",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-28",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-29",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-30",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-31",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-32",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-33",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-34",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-35",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-36",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-37",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-38",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-39",
+     "placements": [],
+     "words": 65
+    },
+    {
+     "id": "method-40",
+     "placements": [],
+     "words": 65
+    }
+   ]
+  },
+  {
+   "name": "experimental_setup",
+   "paragraphs": [
+    {
+     "id": "setup-1",
+     "placements": [
+      {
+       "fact": "R1",
+       "form": "sentence",
+       "level": "distributed",
+       "questions": [
+        "q1"
+       ],
+       "part": 1
+      },
+      {
+       "fact": "F3",
+       "form": "sentence",
+       "level": "explicit",
+       "questions": []
+      }
+     ],
+     "words": 68
+    },
+    {
+     "id": "setup-2",
+     "placements": [
+      {
+       "fact": "F62",
+       "form": "sentence",
+       "level": "explicit",
+       "questions": []
+      }
+     ],
+     "words": 55
+    },
+    {
+     "id": "setup-3",
+     "placements": [
+      {
+       "fact": "F56",
+       "form": "sentence",
+       "level": "paraphrased",
+       "questions": []
+      }
+     ],
+     "words": 55
+    }
+   ]
+  },
+  {
+   "name": "results",
+   "paragraphs": [
+    {
+     "id": "res-1",
+     "placements": [],
+     "words": 69
+    },
+    {
+     "id": "res-2",
+     "placements": [],
+     "words": 69
+    },
+    {
+     "id": "res-3",
+     "placements": [
+      {
+       "fact": "R1",
+       "form": "sentence",
+       "level": "distributed",
+       "questions": [
+        "q1"
+       ],
+       "part": 2
+      },
+      {
+       "fact": "R2",
+       "form": "sentence",
+       "level": "explicit",
+       "questions": [
+        "q1"
+       ]
+      }
+     ],
+     "words": 69
+    },
+    {
+     "id": "res-4",
+     "placements": [],
+     "words": 69
+    },
+    {
+     "id": "res-5",
+     "placements": [],
+     "words": 69
+    },
+    {
+     "id": "res-6",
+     "placements": [],
+     "words": 69
+    },
+    {
+     "id": "res-7",
+     "placements": [],
+     "words": 69
+    },
+    {
+     "id": "res-8",
+     "placements": [],
+     "words": 69
+    },
+    {
+     "id": "res-9",
+     "placements": [
+      {
+       "fact": "F51",
+       "form": "sentence",
+       "level": "explicit",
+       "questions": []
+      }
+     ],
+     "words": 69
+    },
+    {
+     "id": "res-10",
+     "placements": [],
+     "words": 69
+    },
+    {
+     "id": "res-11",
+     "placements": [],
+     "words": 69
+    }
+   ]
+  },
+  {
+   "name": "discussion",
+   "paragraphs": [
+    {
+     "id": "disc-1",
+     "placements": [],
+     "words": 96
+    },
+    {
+     "id": "disc-2",
+     "placements": [],
+     "words": 96
+    }
+   ]
+  },
+  {
+   "name": "limitations",
+   "paragraphs": [
+    {
+     "id": "lim-1",
+     "placements": [],
+     "words": 39
+    }
+   ]
+  },
+  {
+   "name": "conclusion",
+   "paragraphs": [
+    {
+     "id": "concl-1",
+     "placements": [],
+     "words": 98
+    }
+   ]
+  }
+ ],
+ "author_claims": [
+  {
+   "id": "C1",
+   "question": "q1",
+   "statement": {
+    "op": "compare",
+    "direction": "improves"
+   },
+   "overclaims": false,
+   "paragraphs": [
+    "concl-1"
+   ]
+  }
+ ]
+}

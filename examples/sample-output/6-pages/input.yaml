@@ -1,0 +1,57 @@
+# A worked example: three questions about cache replacement policies.
+# Check it with:  paperbuilder lint examples/caching-demo.yaml
+
+dataset: caching-demo
+seed: 7
+
+schema:
+  base: systems                  # a ready-made schema; everything below adds to it
+  kinds:                         # kind: its fields; type is text, number, count, fraction, year or a list of choices
+    approach:  {fields: {family: text}}
+    component: {fields: {part_of: approach}}       # parts of an approach, for ablations
+    workload:  {fields: {requests: {type: count, range: [1e5, 1e7]}, read_share: fraction}}   # range optional
+    measure:   {fields: {unit: text, better: [lower, higher]}}
+    condition: {fields: {cores: count, ram_gb: number}}
+  result:
+    about: [approach, workload, condition]   # one result = one number for one of each of these ...
+    measure: measure                         # ... on one measure (gives unit and which direction is better)
+
+entities:                        # optional: name things yourself; anything not named is invented by code
+  approach: [AdaptiveCache, {name: LRU, family: recency}]
+  workload: [{name: read-heavy trace, read_share: 0.9}]
+  measure:
+    - {name: p99 latency, unit: ms, better: lower, range: [0.5, 200]}   # range of result values; optional
+    - {name: throughput, unit: req/s, better: higher}
+    - {name: energy per request, unit: mJ, better: lower}
+
+defaults:                        # apply to every question unless it overrides them
+  papers_per_question: 4
+  background_share: 0.3          # share of statements no question uses
+  difficulty: {explicit: 0.4, paraphrased: 0.2, distributed: 0.2, complex: 0.1, contradictory: 0.1}
+  distractors_per_question: 2    # true near-miss facts aimed at the question
+  years: [2015, 2025]
+  pages: 6                       # length of every paper; a question may override it (docs/length.md)
+
+questions:
+  - id: q1
+    text: "Does AdaptiveCache reduce p99 latency compared with LRU?"
+    about: {approach: AdaptiveCache, measure: p99 latency}   # any declared kinds; a name or {field: value}
+    answer:
+      op: compare                # see docs/ops.md
+      against: {approach: LRU}   # the other side: the about fields that change
+      studies: {improves: 3, no_effect: 1, worsens: 0}
+      pooled_change: {value: -18, unit: "%"}
+    evidence_level: true         # no single paper may state the final answer
+    overclaiming_papers: 1       # papers whose conclusion overstates their own numbers
+
+  - id: q2
+    text: "Which approach has the highest throughput on the read-heavy workload?"
+    about: {workload: read-heavy trace, measure: throughput}
+    answer: {op: best, among: approach, item: AdaptiveCache, margin_over_second: {value: 6, unit: "%"}}
+    evidence_level: false        # one paper may state it
+
+  - id: q3
+    text: "What energy use per request did the 2019 study report?"
+    about: {study: {year: 2019}, measure: energy per request}
+    answer: {op: absent}         # the papers must make this unanswerable, on purpose
+    papers_per_question: 2       # overrides the default

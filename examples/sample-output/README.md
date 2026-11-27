@@ -28,3 +28,17 @@ The files were copied from the build without new model calls by `scripts/make_sa
 - **[P10](P10/paper.marked.md): a conflict between papers.** P10 cites two other papers and disagrees with both (facts F13 and F14, stance "disagrees"). The span verifier checks the cited paper's number and the stance words by code.
 
   The demo has no question with the `conflict` op. For that op, see `examples/cs-*.yaml`.
+
+## 6-page papers
+
+[`6-pages/`](6-pages/) holds the same three papers (P1, P4, P10) from a build of the same input with `pages: 6`, in the same files.
+
+- **The planted facts are unchanged:** the same facts, levels and markers.
+- **What the writer adds:** it fills each section to its word budget from real CS papers (`docs/length.md`) with free prose: motivation, how the approach works, discussion.
+- **Length:** each paper has 5,300 to 5,700 words.
+- **Facts:** only 1 to 4% of the text is inside markers.
+
+Two things to keep in mind when reading:
+
+- The method sections repeat themselves: about 2,400 words describe an approach the world says little about.
+- The report counts 20 contradictions, 19 of them about study kind. Most of these are false alarms: the check reads phrases like "production-like trace" or "widely deployed baseline" as claims about the paper's own study.

@@ -1,6 +1,8 @@
 """Copy a small sample of a finished build into examples/sample-output/ (no model calls).
 
     uv run python scripts/make_sample_output.py runs/caching-demo-v2 examples/caching-demo.yaml P1 P4 P10
+    uv run python scripts/make_sample_output.py runs/caching-demo-6p examples/caching-demo.yaml P1 P4 P10 \
+        --out examples/sample-output/6-pages
 
 Per paper: paper.md (the final paper) and paper.marked.md (the same text with every planted span between its
 markers, ⟦R1#1⟧ ... ⟦/R1#1⟧, at the exact positions the check step recorded). Also the input file, report.html,
@@ -42,4 +44,10 @@ def main(run: str, input_file: str, *pids: str, out: str = "examples/sample-outp
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2], *sys.argv[3:])
+    args = sys.argv[1:]
+    out = "examples/sample-output"
+    if "--out" in args:
+        i = args.index("--out")
+        out = args[i + 1]
+        del args[i:i + 2]
+    main(args[0], args[1], *args[2:], out=out)
