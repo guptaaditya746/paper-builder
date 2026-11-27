@@ -1,0 +1,74 @@
+{
+ "format": "paperbuilder.draft/1",
+ "paper": "P1",
+ "plan_sha256": "bfdef43bffb3e917d13291c7d3af3f0c3762b606b9a89de384d0c08bcd539e99",
+ "writer": {
+  "model": "fake",
+  "prompt": "paragraph_v1"
+ },
+ "numbers": {
+  "N-1": {
+   "fact": "R1",
+   "field": "value",
+   "value": 26.9,
+   "text": "26.9"
+  },
+  "N-2": {
+   "fact": "R1",
+   "field": "spread",
+   "value": 2.2,
+   "text": "2.2"
+  },
+  "N-3": {
+   "fact": "R1",
+   "field": "runs",
+   "value": 5,
+   "text": "5"
+  },
+  "N-4": {
+   "fact": "R2",
+   "field": "value",
+   "value": 53.7,
+   "text": "53.7"
+  },
+  "N-5": {
+   "fact": "R2",
+   "field": "spread",
+   "value": 3.2,
+   "text": "3.2"
+  }
+ },
+ "paragraphs": [
+  {
+   "id": "abs-1",
+   "section": "abstract",
+   "attempt": 1,
+   "text": "Tail latency decides how a cache feels to its users. We measure AdaptiveCache against LRU on a CDN edge trace, and ⟦C1⟧we find that AdaptiveCache lowers p99 latency compared with LRU⟦/C1⟧."
+  },
+  {
+   "id": "intro-1",
+   "section": "introduction",
+   "attempt": 1,
+   "text": "Caches in front of content delivery servers must keep slow requests rare. This paper studies how a replacement policy changes the slowest one percent of requests."
+  },
+  {
+   "id": "setup-1",
+   "section": "experimental_setup",
+   "attempt": 1,
+   "text": "We replay the CDN edge trace on a 16-core server and repeat every configuration several times."
+  },
+  {
+   "id": "res-1",
+   "section": "results",
+   "attempt": 1,
+   "text": "On the CDN edge trace, ⟦R1⟧AdaptiveCache reached a p99 latency of {N-1} ms (± {N-2} ms over {N-3} runs)⟦/R1⟧, while ⟦R2⟧the recency-based LRU policy needed {N-4} ms (± {N-5} ms) for the same requests⟦/R2⟧."
+  },
+  {
+   "id": "concl-1",
+   "section": "conclusion",
+   "attempt": 1,
+   "text": "⟦C1⟧AdaptiveCache reduces p99 latency compared with LRU⟦/C1⟧, which makes it a good default for edge caches."
+  }
+ ],
+ "tables": []
+}

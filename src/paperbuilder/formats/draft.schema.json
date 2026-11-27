@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "paperbuilder/draft.schema.json",
+  "title": "draft: one paper as written, before the check step (marked paragraph text)",
+  "description": "Made by the write step from one plan (docs/draft.md). Paragraph text keeps every marker: fact and claim spans, number placeholders, citation and table references. The check step reads it with the plan and the world, fills the placeholders, strips the markers and records positions.",
+  "type": "object",
+  "required": ["format", "paper", "plan_sha256", "writer", "numbers", "paragraphs", "tables"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {"const": "paperbuilder.draft/1"},
+    "paper": {"type": "string", "pattern": "^P[0-9]+$"},
+    "plan_sha256": {
+      "type": "string", "pattern": "^[0-9a-f]{64}$",
+      "description": "sha256 of the plan's canonical JSON (sorted keys, no spaces): the plan this draft was written from"
+    },
+    "writer": {
+      "type": "object",
+      "required": ["model", "prompt"],
+      "additionalProperties": false,
+      "properties": {
+        "model": {"type": "string", "description": "served model id, or 'fake' in tests"},
+        "prompt": {"type": "string", "description": "prompt name and version, e.g. paragraph_v1"}
+      }
+    },
+    "numbers": {
+      "description": "Placeholder -> the number it stands for. Made by code before writing; the writer only places them.",
+      "type": "object",
+      "propertyNames": {"pattern": "^N-[0-9]+$"},
+      "additionalProperties": {
+        "type": "object",
+        "required": ["fact", "field", "value", "text"],
+        "additionalProperties": false,
+        "properties": {
+          "fact": {"type": "string", "description": "the fact it belongs to; it may appear only inside that fact's span"},
+          "field": {"type": "string", "description": "which number of the fact: value, spread, runs, change, ..."},
+          "value": {"type": "number"},
+          "text": {"type": "string", "description": "how it is printed, e.g. 12.4 or 2,000,000 (unit not included)"}
+        }
+      }
+    },
+    "paragraphs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "section", "text", "attempt"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "description": "the plan's paragraph id"},
+          "section": {"enum": ["abstract", "introduction", "related_work", "method", "experimental_setup", "results",
+                               "ablation", "limitations", "conclusion"]},
+          "text": {"type": "string", "minLength": 1, "description": "marked text (docs/draft.md)"},
+          "attempt": {"type": "integer", "minimum": 1, "description": "1 = first writing; 2 = after one repair call"}
+        }
+      }
+    },
+    "tables": {
+      "description": "Tables are made by code, never by the writer. Each row is one result fact.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "paragraph", "caption", "columns", "rows"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string", "pattern": "^T[0-9]+$"},
+          "paragraph": {"type": "string", "description": "the paragraph whose plan placements are its rows"},
+          "caption": {"type": "string", "description": "marked like paragraph text"},
+          "columns": {"type": "array", "items": {"type": "string"}, "minItems": 2},
+          "rows": {
+            "type": "array", "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["fact", "cells"],
+              "additionalProperties": false,
+              "properties": {
+                "fact": {"type": "string"},
+                "cells": {"type": "array", "items": {"type": "string"}, "description": "one per column; numbers as placeholders"}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

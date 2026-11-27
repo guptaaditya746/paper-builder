@@ -37,3 +37,17 @@ def test_schema_errors_are_readable():
     w["facts"].append({"id": "F9", "kind": "citation", "role": "distractor", "questions": [], "paper": "P1"})
     errs = formats.validate(w, "world")
     assert any("near_miss_of" in e for e in errs) and any("'cites' is a required property" in e for e in errs)
+
+
+def test_example_draft_follows_its_schema_and_its_plan():
+    import hashlib
+    draft = json.loads((Path(__file__).parent / "data" / "draft-caching-demo-P1.json").read_text(encoding="utf-8"))
+    assert formats.validate(draft, "draft") == []
+    plans = json.loads((Path(__file__).parent / "data" / "d-plans-caching-demo.json").read_text(encoding="utf-8"))
+    plan = next(p for p in plans if p["paper"] == "P1")
+    canon = json.dumps(plan, sort_keys=True, separators=(",", ":")).encode()
+    assert draft["plan_sha256"] == hashlib.sha256(canon).hexdigest()
+    assert [p["id"] for p in draft["paragraphs"]] == [g["id"] for s in plan["sections"] for g in s["paragraphs"]]
+    bad = copy.deepcopy(draft)
+    bad["numbers"]["N7"] = bad["numbers"]["N-1"]
+    assert formats.validate(bad, "draft")
