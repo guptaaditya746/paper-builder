@@ -139,8 +139,9 @@ class Caller:
                 getattr(u, "completion_tokens", None))
 
     # ---- one call
-    def __call__(self, role_name: str, step: str, system: str, user: str, schema: dict[str, Any],
+    def __call__(self, role_name: str, step: str, system: str, user: str, schema: dict[str, Any] | None,
                  check: Callable[[dict[str, Any]], str | None] | None = None) -> dict[str, Any] | None:
+        """schema None: a plain-text answer, returned as {"text": ...} (the writer's paragraphs); check still runs."""
         role = self.s.role(role_name)
         key = key_of(role, system, user, schema)
         path = self.s.cache_dir / role.name / f"{key}.json"
@@ -157,15 +158,15 @@ class Caller:
             known = known and i is not None and o is not None
             tin, tout = tin + (i or 0), tout + (o or 0)
             try:
-                obj = parse_json(text)
-                err = validate(schema, obj) or (check(obj) if check else None)
+                obj = {"text": text.strip()} if schema is None else parse_json(text)
+                err = (validate(schema, obj) if schema is not None else None) or (check(obj) if check else None)
             except (json.JSONDecodeError, ValueError) as e:
                 obj, err = None, f"the reply is not one JSON object ({e})"
             if err is None:
                 output, outcome = obj, "ok"
                 break
-            prompt = (f"{user}\n\nYour previous answer was rejected: {err}\nAnswer again with one JSON object "
-                      "that follows the output rules.")
+            prompt = (f"{user}\n\nYour previous answer was rejected: {err}\nAnswer again"
+                      + (" with one JSON object that follows the output rules." if schema is not None else "."))
         cost = self._cost(role, tin, tout) if known else (0.0 if role.provider == "fake" else None)
         files.write_json(path, {"role": role.name, "model": role.model, "provider": role.provider, "step": step,
                                 "system": system, "user": user, "schema": schema, "outcome": outcome,

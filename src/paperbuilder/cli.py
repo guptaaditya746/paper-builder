@@ -36,6 +36,49 @@ def cmd_solve(path: str) -> int:
     return 0 if all(o.ok for o in outcomes) else 1
 
 
+def _load(path: str, cfg: str):
+    from pathlib import Path
+
+    from paperbuilder import config
+    from paperbuilder.schema import read_yaml
+    return read_yaml(Path(path).read_text(encoding="utf-8")), config.read(cfg)
+
+
+def cmd_estimate(path: str, cfg: str = "config.yaml", out: str | None = None) -> int:
+    from paperbuilder import build
+    if cmd_lint(path):
+        return 1
+    data, s = _load(path, cfg)
+    e = build.estimate(data, s)
+    print(f"\n{e['papers']} papers, {e['paragraphs']} paragraphs, {e['spans']} spans to verify")
+    for role, r in e["roles"].items():
+        cost = "unknown (no price)" if r["cost_usd"] is None else f"${r['cost_usd']:.4f}"
+        print(f"  {role:9} {r['model']:20} {r['calls']:5} calls  {r['tokens_in']:>9,} in  {r['tokens_out']:>7,} out"
+              f"  {cost:>10}  ~{r['minutes']} min")
+    t = e["total"]
+    cost = "unknown" if t["cost_usd"] is None else f"${t['cost_usd']:.4f}"
+    print(f"  {'total':9} {'':20} {t['calls']:5} calls  {t['tokens_in']:>9,} in  {t['tokens_out']:>7,} out"
+          f"  {cost:>10}  ~{t['minutes']:.0f} min if roles run one after another")
+    for a in e["assumptions"]:
+        print(f"  assumes: {a}")
+    for n in e["notes"]:
+        print(f"  NOTE: {n}")
+    return 0
+
+
+def cmd_build(path: str, cfg: str = "config.yaml", out: str | None = None) -> int:
+    from pathlib import Path
+
+    from paperbuilder import build
+    if cmd_lint(path):
+        return 1
+    data, s = _load(path, cfg)
+    dest = Path(out or Path("runs") / str(data["dataset"]))
+    r = build.build(data, s, dest)
+    print(f"\n{r['papers']['ok']} of {r['papers']['planned']} papers ok -> {dest / 'report.html'}")
+    return 0 if r["papers"]["ok"] == r["papers"]["planned"] else 1
+
+
 def later(name: str, phase: int):
     def run(path: str) -> int:
         code = cmd_lint(path)
@@ -48,8 +91,8 @@ def later(name: str, phase: int):
 COMMANDS = {
     "lint": ("check an input file and explain each problem", cmd_lint),
     "solve": ("find facts that make every answer true, and check them", cmd_solve),
-    "estimate": ("estimate model calls, tokens and cost of a build", later("estimate", 4)),
-    "build": ("build the papers and the report", later("build", 4)),
+    "estimate": ("estimate model calls, tokens and cost of a build", cmd_estimate),
+    "build": ("build the papers and the report", cmd_build),
     "report": ("write report.html for a finished build", later("report", 6)),
 }
 
@@ -59,8 +102,14 @@ def main(argv: list[str] | None = None) -> int:
                                  description="Build synthetic computer-science papers from questions and answers.")
     sub = ap.add_subparsers(dest="command", required=True)
     for name, (help_, _) in COMMANDS.items():
-        sub.add_parser(name, help=help_).add_argument("input", help="the input file, e.g. examples/caching-demo.yaml")
+        sp = sub.add_parser(name, help=help_)
+        sp.add_argument("input", help="the input file, e.g. examples/caching-demo.yaml")
+        if name in ("estimate", "build"):
+            sp.add_argument("--config", default="config.yaml", help="model roles (see config.example.yaml)")
+            sp.add_argument("--out", default=None, help="output folder (default runs/<dataset>)")
     a = ap.parse_args(argv)
+    if a.command in ("estimate", "build"):
+        return COMMANDS[a.command][1](a.input, a.config, a.out)
     return COMMANDS[a.command][1](a.input)
 
 
