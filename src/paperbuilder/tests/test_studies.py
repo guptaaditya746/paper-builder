@@ -19,6 +19,7 @@ EXAMPLE = Path(__file__).resolve().parents[3] / "examples" / "caching-demo.yaml"
 @pytest.fixture(scope="module")
 def built():
     data = read_yaml(EXAMPLE.read_text(encoding="utf-8"))
+    data["defaults"].pop("pages", None)          # these tests read the natural-length world (no fill step)
     st = build.plans_for(data)
     plans = {p["paper"]: p for p in st["plans"]}
     drafts = write.draft_all(st["plans"], st["world"], write.FakeWriter())
@@ -80,7 +81,8 @@ def test_titles_name_only_settings_and_study_kinds_the_paper_has(built):
 def test_a_title_from_a_question_setting_is_replaced_when_the_results_ran_elsewhere(built):
     data, world, _, _ = built
     w = copy.deepcopy(world)
-    pid = next(f["paper"] for f in study_facts(w) if "read-heavy trace" not in f["setting"].get("workload", []))
+    uses = {f["paper"] for f in study_facts(w) if "read-heavy trace" in f["setting"].get("workload", [])}
+    pid = next(f["paper"] for f in study_facts(w) if f["paper"] not in uses)
     w["papers"][pid]["title"] = "Understanding throughput of Cache Admission under the read-heavy trace"
     w["facts"] = [f for f in w["facts"] if f["kind"] != "study"]
     out = studies.add(w, data, int(data["seed"]))
@@ -246,3 +248,16 @@ def test_world_setting_skips_kind_words_in_limitations_and_after_a_negation(buil
     p, rc = _with_sentences(papers[pid], ["We do not claim that these results carry over to deployment settings."])
     [res] = contradict.check(world, list(plans.values()), [p], [rc])
     assert not res["findings"]
+
+
+
+def test_a_value_that_looks_like_a_year_is_not_judged_as_a_year():
+    from paperbuilder import verifyspans as V
+    n = [V.Num("value", 21436.0, 0), V.Num("spread", 2072.0, 0), V.Num("runs", 5.0, 0)]
+    t = V.Target(kind="result", fid="F1", part=None, form="sentence", year=2018, numbers=n, main="value")
+    text = "it reached 21,436 req/s (sd 2072) over 5 runs"
+    paper = {"text": text}
+    span = {"start": 0, "end": len(text), "form": "sentence"}
+    world = {"entities": {}}
+    gates = V.gates(span, paper, world, {}, V.Names.of(world), t)
+    assert not any(g["name"] == "year_fits" and not g["ok"] for g in gates), gates

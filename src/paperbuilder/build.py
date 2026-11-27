@@ -2,7 +2,7 @@
 
     estimate(data, settings)  model calls, tokens, cost and time, before anything is paid for (no model calls)
     build(data, settings, out) every step, writing into `out` (runs/<dataset>/ by default):
-      lint -> solve -> world -> distractors -> study setups and titles -> plans          code only
+      lint -> solve -> world -> distractors -> fill (length) -> study setups and titles -> plans          code only
       write (writer, one call per paragraph) -> check -> one repair per failed paragraph
       verify spans (verifier) -> blind reader (reader) -> contradictions (code)
       report.json + report.html
@@ -19,8 +19,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from paperbuilder import (checkstep, config, contradict, distract, files, lint, llm, planmake, reader, solve,
-                          studies, verifyspans, worldstep, write)
+from paperbuilder import (checkstep, config, contradict, distract, files, fill, lint, llm, planmake, reader,
+                          solve, studies, verifyspans, worldstep, write)
 
 WRITER_SYSTEM = "You write one paragraph of a computer-science research paper, exactly as the request says."
 REPAIR_SHARE = 0.3          # estimate: share of paragraphs that need one repair call
@@ -36,7 +36,8 @@ def plans_for(data: dict[str, Any]) -> dict[str, Any]:
     if bad:
         raise solve.Impossible("some answers could not be made true:\n" + "\n".join(bad))
     solution = sol.to_json() | {"questions": [o.__dict__ for o in outcomes]}
-    world = studies.add(distract.add(worldstep.build(solution, data, seed), data, seed), data, seed)
+    world = distract.add(worldstep.build(solution, data, seed), data, seed)
+    world = studies.add(fill.add(world, data, seed), data, seed)
     plans = planmake.make(world, data, seed)
     return {"solution": solution, "world": world, "plans": plans}
 

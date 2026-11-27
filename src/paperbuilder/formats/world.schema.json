@@ -512,7 +512,11 @@
         "field": {
           "type": "string"
         },
-        "value": {}
+        "value": {},
+        "paper": {
+          "type": "string",
+          "description": "optional: the paper that states it (fill step); absent: a paper whose results use the entity"
+        }
       }
     },
     "citation": {

@@ -27,7 +27,7 @@ PROMPT = "paragraph_v1"
 PROMPT_FILE = Path(__file__).resolve().parent / "prompts" / f"{PROMPT}.md"
 
 SECTION_ORDER = ("abstract", "introduction", "related_work", "method", "experimental_setup", "results", "ablation",
-                 "limitations", "conclusion")
+                 "discussion", "limitations", "conclusion")
 
 # Style targets (settings). sentence_words: the range of words per sentence to aim for; cites_per_100_words: how
 # many citations per 100 words to aim for where the paragraph may cite. Defaults follow typical CS papers.
@@ -57,6 +57,10 @@ NO_FACTS_RULE = (
     "(why the topic matters, what the section is for), in the voice of the paper. Name no specific system, approach, "
     "workload, dataset, hardware or measure, give no results, numbers or comparisons, and never mention the input, "
     "the facts list, these rules or what you can or cannot write.")
+
+LENGTH_RULE = ("Write about `style.words` words in total. Reach that length with connecting text that explains how the "
+               "facts relate and why they matter to the section; never add results, numbers, comparisons or facts "
+               "that are not in the request.")
 
 SECTION_WORDS = {s: s.replace("_", " ") for s in SECTION_ORDER}
 
@@ -543,10 +547,15 @@ def requests(plan: dict[str, Any], world: dict[str, Any], settings: dict[str, An
             if earlier:
                 before += "; earlier in this section: " + ", ".join(earlier)
             position = f"paragraph {i + 1} of {len(paras)} in the {SECTION_WORDS[sec['name']]} section{before}"
-            empty = {"rules": [*RULES, NO_FACTS_RULE]} if not (items or claims or para_tables) else {}
+            rules = [*RULES] + ([NO_FACTS_RULE] if not (items or claims or para_tables) else [])
+            p_style = style
+            if para.get("words"):                    # a length target (docs/length.md); absent: as before
+                p_style = {**style, "words": int(para["words"])}
+                rules.append(LENGTH_RULE)
+            extra = {"rules": rules} if rules != list(RULES) else {}
             out.append(ParagraphRequest(paper=plan["paper"], title=paper["title"], section=sec["name"],
                                         paragraph=para["id"], position=position, facts=items, claims=claims,
-                                        citations=citations, tables=para_tables, style=style, **empty))
+                                        citations=citations, tables=para_tables, style=p_style, **extra))
         done_sections.append(sec["name"])
     return out, nums.table, tables
 
@@ -593,6 +602,7 @@ OPENERS = {
     "experimental_setup": "This section describes how the experiments are run.",
     "results": "This section reports what we measured.",
     "ablation": "This section looks at the parts of the approach one at a time.",
+    "discussion": "We now discuss what the measured values show.",
     "limitations": "Our study has limits that a reader should keep in mind.",
     "conclusion": "We close with what the study shows.",
 }

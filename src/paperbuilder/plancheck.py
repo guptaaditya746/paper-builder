@@ -25,7 +25,7 @@ from paperbuilder.lint import Problem
 from paperbuilder.solve import SolveCtx
 
 SECTIONS = ("abstract", "introduction", "related_work", "method", "experimental_setup", "results", "ablation",
-            "limitations", "conclusion")
+            "discussion", "limitations", "conclusion")
 LEVELS = lint.DIFFICULTY
 LEVEL_SLACK = 0.10       # level mix: allowed gap per level is max(1 fact, 10% of the question's facts)
 

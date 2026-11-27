@@ -27,8 +27,9 @@ DEFAULTS: dict[str, Any] = {
     "distractors_per_question": 2, "years": [2015, 2025],
     "citations": {"per_paper": [3, 8], "disagreeing_share": 0.2},
     "study_kinds": {"lab": 0.7, "simulation": 0.2, "deployment": 0.1},
+    "pages": None, "words_per_page": 750,
 }
-PER_QUESTION = ("papers_per_question", "difficulty", "distractors_per_question")   # defaults a question may override
+PER_QUESTION = ("papers_per_question", "difficulty", "distractors_per_question", "pages")   # defaults a question may override
 QUESTION_KEYS = ("id", "text", "about", "answer", "evidence_level", "overclaiming_papers") + PER_QUESTION
 CLOSE = 0.75     # similarity above which an unknown word is treated as a typo of a known one
 
@@ -249,6 +250,12 @@ def _setting(ctx: Ctx, where: str, k: str, v: Any) -> None:
         lo = 1 if k == "papers_per_question" else 0
         if not isinstance(v, int) or isinstance(v, bool) or v < lo:
             ctx.error(where, f"should be a whole number of at least {lo}, got {v!r}")
+    elif k == "pages":
+        if v is not None and (not is_number(v) or isinstance(v, bool) or not 1 <= v <= 30):
+            ctx.error(where, f"should be a page count from 1 to 30, got {v!r}", "e.g. pages: 6 (null: natural length)")
+    elif k == "words_per_page":
+        if not isinstance(v, int) or isinstance(v, bool) or not 200 <= v <= 2000:
+            ctx.error(where, f"should be a whole number of words from 200 to 2000, got {v!r}", "e.g. 750")
     elif k == "background_share":
         if not is_number(v) or not 0 <= v < 1:
             ctx.error(where, f"should be a share from 0 up to (not including) 1, got {v!r}", "e.g. 0.3")
@@ -487,7 +494,7 @@ def _question(ctx: Ctx, i: int, q: Any) -> None:
         ctx.error(where, "a question should be a set of keys (id, text, about, answer)")
         return
     for k in q:
-        if k in ("background_share", "years", "citations"):
+        if k in ("background_share", "years", "citations", "words_per_page"):
             ctx.error(where, f'"{k}" is set for the whole dataset, not per question', f"move it to defaults › {k}")
         elif k not in QUESTION_KEYS:
             ctx.error(where, f'"{k}" is not a question key. {did_you_mean(k, QUESTION_KEYS)}'.strip(),

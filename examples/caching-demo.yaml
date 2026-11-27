@@ -30,6 +30,7 @@ defaults:                        # apply to every question unless it overrides t
   difficulty: {explicit: 0.4, paraphrased: 0.2, distributed: 0.2, complex: 0.1, contradictory: 0.1}
   distractors_per_question: 2    # true near-miss facts aimed at the question
   years: [2015, 2025]
+  pages: 6                       # length of every paper; a question may override it (docs/length.md)
 
 questions:
   - id: q1

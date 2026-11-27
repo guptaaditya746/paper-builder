@@ -46,6 +46,7 @@
         "experimental_setup",
         "results",
         "ablation",
+        "discussion",
         "limitations",
         "conclusion"
       ]
@@ -89,6 +90,11 @@
           "items": {
             "$ref": "#/$defs/placement"
           }
+        },
+        "words": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "target length of the paragraph in words (from the paper's length budget, docs/length.md); absent: no target"
         }
       }
     },

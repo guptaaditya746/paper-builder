@@ -539,7 +539,8 @@ def gates(span: dict[str, Any], paper: dict[str, Any], world: dict[str, Any], pl
             out.append(_gate("setting_fits", True, "no other workload or condition named"))
     # year_fits
     if t.year is not None:
-        years = [r for r in number_hits(text, names) if YEAR.match(r)]
+        own = [n for n in (t.numbers or []) if n.label != "year"]      # a value such as a spread of 2072 is no year
+        years = [r for r in number_hits(text, names) if YEAR.match(r) and not any(matches(r, n) for n in own)]
         wrong_y = [y for y in years if int(y) != t.year]
         if wrong_y:
             out.append(_gate("year_fits", False, f"says {_and(wrong_y)}; the study of {t.fid} is from {t.year}"))

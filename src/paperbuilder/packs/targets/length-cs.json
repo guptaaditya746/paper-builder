@@ -1,0 +1,70 @@
+{
+ "what": "words per section and per paragraph in real CS papers (paperbuilder.lengths.measure)",
+ "papers": 250,
+ "body_words": {
+  "median": 6165.0,
+  "quartiles": [
+   4344,
+   6165,
+   8936
+  ]
+ },
+ "words_per_page": 750,
+ "words_per_page_note": "assumption, not measured (no page counts)",
+ "sections": {
+  "abstract": {
+   "share": 0.0,
+   "in_papers": 246,
+   "words_median": 196,
+   "paragraph_words": 137
+  },
+  "introduction": {
+   "share": 0.1293,
+   "in_papers": 202,
+   "words_median": 804,
+   "paragraph_words": 89
+  },
+  "related_work": {
+   "share": 0.0882,
+   "in_papers": 168,
+   "words_median": 734,
+   "paragraph_words": 82
+  },
+  "method": {
+   "share": 0.5283,
+   "in_papers": 235,
+   "words_median": 2771,
+   "paragraph_words": 65
+  },
+  "experimental_setup": {
+   "share": 0.0334,
+   "in_papers": 50,
+   "words_median": 916,
+   "paragraph_words": 73
+  },
+  "results": {
+   "share": 0.1549,
+   "in_papers": 130,
+   "words_median": 1579,
+   "paragraph_words": 73
+  },
+  "discussion": {
+   "share": 0.0386,
+   "in_papers": 76,
+   "words_median": 780,
+   "paragraph_words": 96
+  },
+  "limitations": {
+   "share": 0.0074,
+   "in_papers": 40,
+   "words_median": 269,
+   "paragraph_words": 79
+  },
+  "conclusion": {
+   "share": 0.0198,
+   "in_papers": 157,
+   "words_median": 152,
+   "paragraph_words": 94
+  }
+ }
+}

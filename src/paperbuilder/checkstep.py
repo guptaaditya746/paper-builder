@@ -39,7 +39,7 @@ from paperbuilder.text import canon, numbers_in
 FORMAT = "paperbuilder.paper/1"
 HEADINGS = {"abstract": "Abstract", "introduction": "Introduction", "related_work": "Related Work",
             "method": "Method", "experimental_setup": "Experimental Setup", "results": "Results",
-            "ablation": "Ablation", "limitations": "Limitations", "conclusion": "Conclusion"}
+            "ablation": "Ablation", "discussion": "Discussion", "limitations": "Limitations", "conclusion": "Conclusion"}
 
 TOKEN = re.compile(r"⟦(?P<close>/?)(?P<id>[A-Za-z][A-Za-z0-9-]*)(?:#(?P<part>[0-9]+))?⟧"
                    r"|\{N-(?P<num>[0-9]+)\}|\{CITE:(?P<cite>P[0-9]+)\}|\{TAB:(?P<tab>T[0-9]+)\}")

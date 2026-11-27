@@ -89,15 +89,21 @@ def test_one_study_flips_and_only_its_paragraphs_change(base):
 
     # only paragraphs holding the number (refilled) or the claim (rewritten) differ; writer called for claims only
     plan = next(pl for pl in plans if pl["paper"] == paper)
+    built_on = {a["id"]} | {f["id"] for f in nw["facts"]                  # comparisons restate its number
+                            if f["kind"] == "comparison" and a["id"] in f["results"]}
     holding = {g["id"] for sec in plan["sections"] for g in sec["paragraphs"]
-               for pl in g["placements"] if pl["fact"] == a["id"] and pl.get("part") != 1}
+               for pl in g["placements"] if pl["fact"] in built_on and pl.get("part") != 1}
     claim_paras = {g for c in plan["author_claims"] if c["question"] == "q1" for g in c["paragraphs"]}
     changed = {(x["paper"], x["paragraph"]) for x in v["paragraphs"]["text_changed"]}
     assert changed and changed <= {(paper, g) for g in holding | claim_paras}
     assert {(paper, g) for g in holding} <= changed
-    assert sorted(w.seen) == sorted((paper, g) for g in claim_paras) == \
-        sorted((x["paper"], x["paragraph"]) for x in v["paragraphs"]["rewritten"])
-    assert v["writer_calls"] == len(claim_paras)
+    # rewritten: the claim's paragraphs, and a comparison's paragraph when its words change (e.g. lower -> higher)
+    cmp_paras = {g["id"] for sec in plan["sections"] for g in sec["paragraphs"]
+                 for pl in g["placements"] if pl["fact"] in built_on - {a["id"]}}
+    rewritten = sorted((x["paper"], x["paragraph"]) for x in v["paragraphs"]["rewritten"])
+    assert sorted(w.seen) == rewritten
+    assert {(paper, g) for g in claim_paras} <= set(rewritten) <= {(paper, g) for g in claim_paras | cmp_paras}
+    assert v["writer_calls"] == len(rewritten)
 
     # every other paper is byte-identical; the changed paper's untouched paragraphs too
     for pl in plans:
