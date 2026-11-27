@@ -111,3 +111,11 @@ Unclear verdicts are not scored; it counts the labels people gave them. Unlabele
 
 The number gate and the three-field verifier follow paperfactory/numspans.py in the thesis repo. The kappa comes
 from paperfactory/labels.py. See the module docstring.
+
+
+## Changes after the first real build (27 Nov 2026)
+
+- **Citations have their own check, by code.** `cites_paper`: the span holds the cited paper's reference number. `stance_fits`: the span's agree or disagree words match the world's stance. A neutral citation has neither kind of word, and a negated agree word reads as disagrees. Both passing means verified with no model call. The verifier is asked only when an agrees or disagrees citation has no stance words, and then only its stance answer counts.
+- **The parts of a distributed fact are judged together.** Each part keeps its own gates. A binding gate that fails in any part fails the fact. One model call sees all parts at once, and both parts get the same verdict.
+- **Name gates follow the planned level.** On explicit facts, table rows and claims, `subject_named` and `measure_named` bind: a missing name fails the span. On other levels (paraphrased, distributed, complex, contradictory) they are advisory (`binding: false`), and the verifier decides. Naming a different measure always binds.
+- **Numbers inside names count for their own fact.** In "the 24-core VM has 24 cores", the alias "24 cores" holds the setup value 24.

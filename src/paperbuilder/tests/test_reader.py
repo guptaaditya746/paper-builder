@@ -321,3 +321,18 @@ def test_writer_of_and_sample_papers():
     ps = [{"id": str(i), "writer": "a" if i % 3 else "b"} for i in range(30)]
     s = reader.sample_papers(ps, 9, 1)
     assert len(s) == 9 and sum(p["writer"] == "b" for p in s) == 3 and s == reader.sample_papers(ps, 9, 1)
+
+
+def test_export_additions_for_hand_labels(tmp_path):
+    import csv
+    import json as _j
+    from pathlib import Path as _P
+    data = _P(__file__).parent / "data"
+    rc = _j.loads((data / "readclaims-caching-demo-P1.json").read_text(encoding="utf-8"))
+    paper = _j.loads((data / "paper-caching-demo-P1.json").read_text(encoding="utf-8"))
+    world = _j.loads((data / "world-caching-demo.json").read_text(encoding="utf-8"))
+    info = reader.export_additions([rc], [paper], world, tmp_path / "add.csv")
+    rows = list(csv.DictReader((tmp_path / "add.csv").open(encoding="utf-8")))
+    assert info["rows"] == 2 and [r["id"] for r in rows] == ["P1-setup-1-c1", "P1-concl-1-c2"]
+    assert rows[0]["sentence"].startswith("We replay the CDN edge trace") and rows[0]["label"] == ""
+    assert "CDN edge trace" in rows[0]["names"]

@@ -106,3 +106,13 @@ The hand-written controls in `src/paperbuilder/tests/data/x-readclaims-caching-d
 | value: results print 62.9 ms for AdaptiveCache (world: 26.9) | world_value |
 | reversed: abstract says AdaptiveCache raises p99 latency, results compare it as better | world_direction (abstract), cross_section (abstract vs results, abstract vs conclusion) |
 | conclusion: AdaptiveCache worsens p99 latency | world_direction (conclusion), cross_section (abstract vs conclusion) |
+
+
+## Linking reader claims (27 Nov 2026)
+
+A reader claim is judged only when it is linked to the world. There are three ways, recorded in `counts.linked_by`:
+- **words:** its subject words name a world entity, by name or alias.
+- **plan:** it sits wholly inside one planted result or comparison span, but names its subject only by reference ("the approach introduced in the setup section"). The plan says which fact the span states, so the claim takes that fact's subject, and also its measure and setting where the claim names none.
+- **citation:** its quote holds a reference "[n]", which is linked to the cited paper. Its stance is checked by the span verifier, not here.
+
+`rates()` reports the linked share next to the judged share, and report.html shows it next to the contradiction count.

@@ -332,3 +332,39 @@ class Reader:
                 else:
                     dropped += 1
         return {"read": ok, "calls": calls, "dropped": dropped, "repaired": 0}
+
+
+ADDITION_COLUMNS = ["id", "paper", "section", "paragraph", "quote", "sentence", "names", "label", "note"]
+
+
+def export_additions(readclaims_files: list[Any], papers: list[Any], world: dict[str, Any], path: str | Path
+                     ) -> dict[str, Any]:
+    """A CSV of every addition for hand labels. label: 'connecting' (harmless connecting text) or 'fact' (states
+    something about a world entity the plan did not plant). One row per distinct quote position."""
+    import csv
+    rcs = [_load_json(x) for x in readclaims_files]
+    by_paper = {p["paper"]: p for p in (_load_json(x) for x in papers)}
+    names = {eid: e["name"] for eid, e in world["entities"].items()}
+    rows, seen = [], set()
+    for rc in rcs:
+        text = by_paper[rc["paper"]]["text"]
+        for c in rc["claims"]:
+            if not c.get("addition") or (rc["paper"], c["start"], c["end"]) in seen:
+                continue
+            seen.add((rc["paper"], c["start"], c["end"]))
+            a = max(text.rfind(". ", 0, c["start"]), text.rfind("\n", 0, c["start"])) + 1
+            b = min([x for x in (text.find(". ", c["end"]), text.find("\n", c["end"])) if x >= 0] or [len(text)])
+            rows.append({"id": c["id"], "paper": rc["paper"], "section": c["section"], "paragraph": c["paragraph"],
+                         "quote": c["quote"], "sentence": text[a:b + 1].strip(),
+                         "names": "; ".join(names.get(e, e) for e in c["entities"]), "label": "", "note": ""})
+    p = Path(path)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with p.open("w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=ADDITION_COLUMNS)
+        w.writeheader()
+        w.writerows(rows)
+    return {"rows": len(rows), "path": str(p)}
+
+
+def _load_json(x: Any) -> Any:
+    return json.loads(Path(x).read_text(encoding="utf-8")) if isinstance(x, (str, Path)) else x
