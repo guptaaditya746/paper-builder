@@ -64,8 +64,6 @@ BAD = [
     ("missing answer key", _del(("q1", "answer", "pooled_change")), "q1 › answer", 'needs "pooled_change"'),
     ("direction disagrees with studies", _set(("q1", "answer", "direction"), "improves"),
      "q1 › answer › direction", 'the studies give "mixed"'),
-    ("pooled change on the wrong side", _set(("q1", "answer", "pooled_change"), {"value": 4.2, "unit": "%"}),
-     "q1 › answer › pooled_change", "no study worsens"),
     ("more studies than papers", _set(("q1", "answer", "studies"), {"improves": 5, "no_effect": 1}),
      "q1 › answer › studies", "do not fit in 4 papers"),
     ("compare changes nothing", _set(("q1", "answer", "against"), {"approach": "AdaptiveCache"}),

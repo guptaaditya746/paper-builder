@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from paperbuilder import facts as F
-from paperbuilder import solve
+from paperbuilder import ops, solve
 from paperbuilder.schema import read_yaml
 
 EXAMPLE = Path(__file__).resolve().parents[3] / "examples" / "caching-demo.yaml"
@@ -66,13 +66,31 @@ def test_compare_answers_recompute(studies, pooled, measure):
 
 
 @pytest.mark.parametrize("studies,pooled,words", [
-    ({"improves": 1, "no_effect": 3}, -60, "not possible with these studies (1 improves, 3 no effect)"),
-    ({"improves": 2, "worsens": 2}, -70, "pool to between about"),
-    ({"improves": 4}, -0.5, "not possible"),
+    ({"improves": 2, "worsens": 2}, -70, "they pool to between -66."),
+    ({"improves": 4}, -0.5, "not possible with these studies (4 improves)"),
 ])
 def test_impossible_compare_has_a_reason(studies, pooled, words):
     msg = failed(with_questions(compare("q1", studies, pooled)), "q1")
     assert words in msg and "Change pooled_change" in msg
+
+
+def test_was_wrongly_rejected_by_random_tries():
+    """1 improving study out of 4 can still pool to -60% (the improving study is precise and the others are not)."""
+    ok(with_questions(compare("q1", {"improves": 1, "no_effect": 3}, -60)))
+
+
+@pytest.mark.parametrize("studies", [{"improves": 1, "no_effect": 3}, {"improves": 2, "worsens": 1},
+                                     {"no_effect": 2}])
+def test_exact_bound_from_both_sides(studies):
+    """Just inside the exact bound solves; just outside is rejected."""
+    outs = [d for d in ("improves", "no_effect", "worsens") for _ in range(studies.get(d, 0))]
+    ends = [ops.box_ends(d, -1, ops.YMAX) for d in outs]
+    lo_se, hi_se = ops.se_range(ops.RUNS)
+    for upper in (False, True):
+        edge = ops.pct(ops.extreme(ends, lo_se, hi_se, upper)[0])
+        inside, outside = (edge - 0.3, edge + 0.3) if upper else (edge + 0.3, edge - 0.3)
+        ok(with_questions(compare("q1", studies, round(inside, 1))))
+        assert "not possible" in failed(with_questions(compare("q1", studies, round(outside, 1))), "q1")
 
 
 def test_best_spread_over_papers_no_study_has_both_top_two():

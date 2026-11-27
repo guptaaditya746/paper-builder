@@ -27,7 +27,7 @@ Does one side do better than the other?
 - **Needs:** `about` fixes the measure and one side. `against` lists the fields that differ on the other side. Every field not in `against` is the same on both sides. `against` may use a `result.about` kind or the built-in `without` (a component left out: an ablation).
 - **Answer:** `studies: {improves, no_effect, worsens}` (counts of studies), `pooled_change: {value, unit: "%"}`, optional `direction`.
 - **Recompute:** a study's change is the log ratio y = ln(about side / other side). Its noise comes from the reported spreads (standard deviations) and runs: se = √((sd₁/m₁)² + (sd₂/m₂)²) / √runs. The study *improves* (or *worsens*) when the whole 95% interval y ± 1.96·se lies on the better (or worse) side of 0; otherwise it is *no_effect*. The pooled change is the inverse-variance average of the studies' y, written as a percent: (eʸ − 1) × 100. Only results of the same measure, unit and setting are pooled. `direction` is improves, no_effect or worsens when all studies agree, else mixed.
-- **Solver limits:** one study per paper; a study's change is at most 3× either way. If the given pooled change cannot come from the given study outcomes, the solver says which range they can reach.
+- **Solver limits:** one study per paper; a study's change is at most 3× either way. If the given pooled change cannot come from the given study outcomes, the solver rejects it with the exact range they can reach (computed, not sampled).
 
 ```yaml
 - id: q1

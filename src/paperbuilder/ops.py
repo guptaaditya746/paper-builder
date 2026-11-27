@@ -159,6 +159,101 @@ def pct(y: float) -> float:
 
 
 YMAX = math.log(3)       # a study's change is at most 3x either way
+CV = (0.02, 0.10)        # a result's spread (standard deviation) is 2-10% of its value
+RUNS = (3, 5, 10)
+A_SAFE, B_SAFE = 1.1 * F.Z, 0.9 * F.Z   # improves/worsens: |y| >= 1.1*1.96*se; no_effect: |y| <= 0.9*1.96*se
+
+
+# ---- compare: exact bounds of the pooled change
+# A study's log ratio y must lie in a box that depends on its standard error se: [k_lo*se + c_lo, k_hi*se + c_hi].
+# The pooled change is the weighted mean sum(w*y)/sum(w), w = 1/se^2, so its largest value is
+#   max over se_i in [smin, smax] of sum(w_i * hi_i(se_i)) / sum(w_i),
+# a ratio of separable sums: Dinkelbach's method finds it exactly, because each study's inner problem
+#   max over se of (k*se + c - lam) / se^2
+# has its maximum at an end of [smin, smax] or at se = -2(c - lam)/k.
+
+def box_ends(d: str, sign: int, ymax: float) -> tuple[tuple[float, float], tuple[float, float]]:
+    """((k_lo, c_lo), (k_hi, c_hi)) of the box for outcome d; sign = +1 when higher is better."""
+    if d == "no_effect":
+        return (-B_SAFE, 0.0), (B_SAFE, 0.0)
+    s = sign if d == "improves" else -sign
+    return ((A_SAFE, 0.0), (0.0, ymax)) if s > 0 else ((0.0, -ymax), (-A_SAFE, 0.0))
+
+
+def box(e, se: float) -> tuple[float, float]:
+    (kl, cl), (kh, ch) = e
+    return kl * se + cl, kh * se + ch
+
+
+def se_range(runs: tuple[int, ...]) -> tuple[float, float]:
+    """Standard errors a study can have: sqrt(cv_a^2 + cv_b^2) / sqrt(runs), cv in CV. Contiguous for RUNS."""
+    return math.sqrt(2) * CV[0] / math.sqrt(max(runs)), math.sqrt(2) * CV[1] / math.sqrt(min(runs))
+
+
+def extreme(ends, smin: float, smax: float, upper: bool) -> tuple[float, list[float]]:
+    """The exact largest (upper) or smallest pooled y, and the standard errors that reach it."""
+    sgn = 1 if upper else -1
+    lines = [(sgn * e[1 if upper else 0][0], sgn * e[1 if upper else 0][1]) for e in ends]
+
+    def value(ses):
+        ws = [1 / s ** 2 for s in ses]
+        return sum(w * (k * s + c) for w, s, (k, c) in zip(ws, ses, lines)) / sum(ws)
+
+    ses = [smin] * len(lines)
+    lam = value(ses)
+    for _ in range(200):
+        best = []
+        for k, c in lines:
+            cands = [smin, smax]
+            if k:
+                x = -2 * (c - lam) / k
+                if smin < x < smax:
+                    cands.append(x)
+            best.append(max(cands, key=lambda s: (k * s + c - lam) / s ** 2))
+        new = value(best)
+        ses = best
+        if abs(new - lam) < 1e-13:
+            break
+        lam = new
+    return sgn * value(ses), ses
+
+
+def bounds_at(ends, ses) -> tuple[float, float]:
+    ws = [1 / s ** 2 for s in ses]
+    boxes = [box(e, s) for e, s in zip(ends, ses)]
+    return (sum(w * x for w, (x, _) in zip(ws, boxes)) / sum(ws), sum(w * y for w, (_, y) in zip(ws, boxes)) / sum(ws))
+
+
+def path_point(ends, se_low, se_high, target: float, jitter: float) -> list[float]:
+    """Standard errors on the straight path from the lowest-reaching to the highest-reaching studies at which the
+    target lies inside [low, high]. One exists because both ends are continuous in the path and low <= high."""
+    def at(t):
+        return [a + t * (b - a) for a, b in zip(se_low, se_high)]
+    if bounds_at(ends, at(0))[1] >= target:
+        t_ok = 0.0
+    else:
+        a, b = 0.0, 1.0                         # first t whose high reaches the target; there low <= high = target
+        for _ in range(100):
+            mid = (a + b) / 2
+            a, b = (a, mid) if bounds_at(ends, at(mid))[1] >= target else (mid, b)
+        t_ok = b
+    t = min(1.0, t_ok + jitter)                 # move a little inward when that still contains the target
+    lo_, hi_ = bounds_at(ends, at(t))
+    return at(t) if lo_ <= target <= hi_ else at(t_ok)
+
+
+def shift_to(boxes, ws, target: float, y0: list[float]) -> list[float] | None:
+    """y_i = clamp(y0_i + lam) with the weighted mean equal to target; None if the boxes cannot reach it."""
+    W = sum(ws)
+    if not sum(w * a for w, (a, _) in zip(ws, boxes)) / W <= target <= sum(w * b for w, (_, b) in zip(ws, boxes)) / W:
+        return None
+    span = max(b - a for a, b in boxes) + max(abs(y) for y in y0) + abs(target) + 1
+    a_, b_ = -span, span
+    for _ in range(200):
+        mid = (a_ + b_) / 2
+        m_ = sum(w * min(max(y + mid, a), b) for w, y, (a, b) in zip(ws, y0, boxes)) / W
+        a_, b_ = (mid, b_) if m_ < target else (a_, mid)
+    return [min(max(y + b_, a), b) for y, (a, b) in zip(y0, boxes)]
 
 
 # ------------------------------------------------------------------ built-in ops
@@ -172,7 +267,6 @@ class Compare(Op):
     def check(self, ctx, q, about, ans, papers, where):
         super().check(ctx, q, about, ans, papers, where)
         w = where + " › answer"
-        m = ctx.measure_of(about)
         ag = ans["against"]
         if not isinstance(ag, dict) or not ag:
             ctx.error(w + " › against", "against should list what differs on the other side, e.g. {approach: LRU}")
@@ -232,18 +326,8 @@ class Compare(Op):
                     elif d != derived:
                         ctx.error(w + " › direction", f'the studies give "{derived}", not "{d}"',
                                   f"write direction: {derived}, or remove it (it is derived from studies)")
-                x = change(ctx, w + " › pooled_change", ans["pooled_change"])
-                if x is not None and m is not None and m.get("better") in ("lower", "higher") and total:
-                    better_sign = -1 if m["better"] == "lower" else 1
-                    side = 0 if x == 0 else (1 if x * better_sign > 0 else -1)   # 1 = improving side
-                    if side == 1 and n["improves"] == 0:
-                        ctx.error(w + " › pooled_change", f"a pooled {x:+g}% is an improvement for {m['name']} "
-                                  f"({m['better']} is better), but no study improves",
-                                  "flip the sign, or make at least one study improve")
-                    if side == -1 and n["worsens"] == 0:
-                        ctx.error(w + " › pooled_change", f"a pooled {x:+g}% is a worsening for {m['name']} "
-                                  f"({m['better']} is better), but no study worsens",
-                                  "flip the sign, or make at least one study worsen")
+                # whether the pooled change can come from these studies is decided exactly by the solver
+                change(ctx, w + " › pooled_change", ans["pooled_change"])
         if total is None:
             change(ctx, w + " › pooled_change", ans["pooled_change"])
 
@@ -261,76 +345,72 @@ class Compare(Op):
         p = float(ans["pooled_change"]["value"])
         target = math.log(1 + p / 100)
         study_f = dict(about.get("study") or {})
-        reach = [math.inf, -math.inf]
+        runs_opts = (int(study_f["runs"]),) if "runs" in study_f else RUNS
+        ymax = min(YMAX, math.log(hi / lo))
+        outs = [d for d in DIRECTIONS for _ in range(counts[d])]
+        ends = [box_ends(d, sign, ymax) for d in outs]
+        smin, smax = se_range(runs_opts)
+        low, se_low = extreme(ends, smin, smax, upper=False)
+        high, se_high = extreme(ends, smin, smax, upper=True)
+        said = ", ".join(f"{n} {d.replace('_', ' ')}" for d, n in counts.items() if n)
+        if not low <= target <= high:          # exact: no choice of numbers within the limits can reach it
+            raise Impossible(f"a pooled change of {p:+g}% is not possible with these studies ({said}): they pool to "
+                             f"between {pct(low):+.1f}% and {pct(high):+.1f}% (limits: one study per paper, a "
+                             f"study's change at most {math.exp(ymax):.3g}x, noise 2-10% over {min(runs_opts)}-"
+                             f"{max(runs_opts)} runs). Change pooled_change, or the number of studies per outcome")
+        def place(ses, rng):
+            boxes = [box(e, se) for e, se in zip(ends, ses)]
+            return shift_to(boxes, [1 / se ** 2 for se in ses], target, [rng.uniform(x, y) for x, y in boxes])
+
         for attempt in range(sc_attempts()):
             rng = sc.rng(qid, attempt)
-            outs = [d for d in DIRECTIONS for _ in range(counts[d])]
-            rng.shuffle(outs)
-            runs = [int(study_f.get("runs", rng.choice((3, 5, 10)))) for _ in outs]
-            cvs = [(rng.uniform(0.02, 0.10), rng.uniform(0.02, 0.10)) for _ in outs]
-            ses = [math.sqrt((a * a + b * b) / r) for (a, b), r in zip(cvs, runs)]
-            boxes = []
-            for d, se in zip(outs, ses):
-                if d == "no_effect":
-                    boxes.append((-0.9 * F.Z * se, 0.9 * F.Z * se))
-                else:
-                    s = sign if d == "improves" else -sign
-                    a, b = 1.1 * F.Z * se, YMAX
-                    boxes.append((a, b) if s > 0 else (-b, -a))
-            if any(a >= b for a, b in boxes):
+            if attempt < sc_attempts() // 2:    # random studies first: varied numbers
+                runs = [rng.choice(runs_opts) for _ in outs]
+                cvs = [(rng.uniform(*CV), rng.uniform(*CV)) for _ in outs]
+                ses = [math.sqrt((x * x + y * y) / r) for (x, y), r in zip(cvs, runs)]
+            else:                               # then studies on the path between the two extremes: always reachable
+                ses = path_point(ends, se_low, se_high, target, rng.uniform(0, 0.15))
+                runs, cvs = [], []
+                for se in ses:
+                    r = next(r for r in sorted(runs_opts, reverse=True) if se * math.sqrt(r / 2) <= CV[1] + 1e-12)
+                    cv = min(max(se * math.sqrt(r / 2), CV[0]), CV[1])
+                    runs.append(r)
+                    cvs.append((cv, cv))
+            ys = place(ses, rng)
+            if ys is None:
                 continue
-            ws = [1 / se ** 2 for se in ses]
-            W = sum(ws)
-            L = sum(w * a for w, (a, _) in zip(ws, boxes)) / W
-            H = sum(w * b for w, (_, b) in zip(ws, boxes)) / W
-            reach = [min(reach[0], L), max(reach[1], H)]
-            if not L <= target <= H:
-                continue
-            y0 = [rng.uniform(a, b) for a, b in boxes]
-
-            def mean(lam: float) -> float:
-                return sum(w * min(max(y + lam, a), b) for w, y, (a, b) in zip(ws, y0, boxes)) / W
-
-            a_, b_ = -2 * YMAX, 2 * YMAX
-            for _ in range(80):
-                mid = (a_ + b_) / 2
-                a_, b_ = (mid, b_) if mean(mid) < target else (a_, mid)
-            ys = [min(max(y + b_, a), b) for y, (a, b) in zip(y0, boxes)]
             trial = copy.deepcopy(sc.sol)
-            ok = True
             level = math.log(lo) + rng.uniform(0.2, 0.8) * (math.log(hi) - math.log(lo))   # one level per setting
-            for y, r, (cva, cvb) in zip(ys, runs, cvs):
-                lo_b, hi_b = max(lo, lo / math.exp(y)), min(hi, hi / math.exp(y))
-                if lo_b >= hi_b:
-                    ok = False
-                    break
-                # each study near the setting's level (within about +-30%), inside the range
-                mb = min(max(math.exp(level + rng.uniform(-0.3, 0.3)), lo_b), hi_b)
-                ma = mb * math.exp(y)
-                d = F.report_decimals(min(ma, mb))
-                va, vb = F.rounded(ma, d), F.rounded(mb, d)
-                if va <= 0 or vb <= 0:
-                    ok = False
-                    break
-                st = trial.add_study(qid, int(study_f.get("year", rng.randint(*sc.ctx.defaults["years"]))), r,
-                                     about.get("paper"))
-                unit = str(m["unit"])
-                trial.add_result(study=st.id, about=dict(side_a), measure=str(about[sc.mk]), value=va,
-                                 spread=max(F.rounded(va * cva, d), 10.0 ** -d), unit=unit, questions=[qid])
-                trial.add_result(study=st.id, about=dict(side_b), measure=str(about[sc.mk]), value=vb,
-                                 spread=max(F.rounded(vb * cvb, d), 10.0 ** -d), unit=unit, without=wo,
-                                 questions=[qid])
-            if ok and self.keep_if_right(sc, q, trial):
+            if self._numbers(sc, q, trial, rng, ys, runs, cvs, level, (lo, hi), m, side_a, side_b, wo) and \
+                    self.keep_if_right(sc, q, trial):
                 return
-        said = ", ".join(f"{n} {d.replace('_', ' ')}" for d, n in counts.items() if n)
-        if reach[0] > reach[1]:
-            raise Impossible(f"no numbers fit these studies ({said}) within the measure's range")
-        if not reach[0] <= target <= reach[1]:
-            raise Impossible(f"a pooled change of {p:+g}% is not possible with these studies ({said}): they can "
-                             f"pool to between about {pct(reach[0]):+.0f}% and {pct(reach[1]):+.0f}%. Change "
-                             "pooled_change, or the number of studies per outcome")
-        raise Impossible(f"no numbers found that round to a pooled change of {p:+g}% after {sc_attempts()} tries; "
-                         "give pooled_change with fewer decimals, or change the seed")
+        raise Impossible(f"a pooled change of {p:+g}% is possible with these studies ({said}), but no reported numbers "
+                         f"rounded to it after {sc_attempts()} tries; give pooled_change with fewer decimals, or "
+                         "change the seed")
+
+    def _numbers(self, sc, q, trial, rng, ys, runs, cvs, level, rng_lohi, m, side_a, side_b, wo) -> bool:
+        """Reported numbers for each study: the other side near the setting's level, the about side e^y times it."""
+        qid, about = str(q["id"]), q["about"]
+        lo, hi = rng_lohi
+        study_f = dict(about.get("study") or {})
+        unit = str(m["unit"])
+        for y, r, (cva, cvb) in zip(ys, runs, cvs):
+            lo_b, hi_b = max(lo, lo / math.exp(y)), min(hi, hi / math.exp(y))
+            if lo_b > hi_b:
+                return False
+            mb = min(max(math.exp(level + rng.uniform(-0.3, 0.3)), lo_b), hi_b)   # within about +-30% of the level
+            ma = mb * math.exp(y)
+            d = F.report_decimals(min(ma, mb))
+            va, vb = F.rounded(ma, d), F.rounded(mb, d)
+            if va <= 0 or vb <= 0:
+                return False
+            st = trial.add_study(qid, int(study_f.get("year", rng.randint(*sc.ctx.defaults["years"]))), r,
+                                 about.get("paper"))
+            trial.add_result(study=st.id, about=dict(side_a), measure=str(about[sc.mk]), value=va,
+                             spread=max(F.rounded(va * cva, d), 10.0 ** -d), unit=unit, questions=[qid])
+            trial.add_result(study=st.id, about=dict(side_b), measure=str(about[sc.mk]), value=vb,
+                             spread=max(F.rounded(vb * cvb, d), 10.0 ** -d), unit=unit, without=wo, questions=[qid])
+        return True
 
     def recompute(self, sc, q, sol):
         about, ans = q["about"], q["answer"]
