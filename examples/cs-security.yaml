@@ -1,0 +1,75 @@
+# Security: learned malware and intrusion detectors. One question per op (docs/ops.md).
+# Check it with:  paperbuilder lint examples/cs-security.yaml
+
+dataset: cs-security
+seed: 13
+
+schema:
+  base: security
+
+entities:
+  defense: [SentryNet, {name: StaticSig, family: signature-based}, {name: FlowWarden, family: anomaly-based}]
+  dataset: [{name: Android app corpus, samples: 250000, malicious_share: 0.1}, enterprise flow traces]
+  threat_model:
+    - {name: white-box evasion, attacker: white-box, adaptive: adaptive}
+    - {name: black-box mimicry, attacker: black-box, adaptive: non-adaptive}
+
+defaults:
+  papers_per_question: 1
+  background_share: 0.3
+  difficulty: {explicit: 0.4, paraphrased: 0.2, distributed: 0.2, complex: 0.1, contradictory: 0.1}
+  distractors_per_question: 2
+  years: [2015, 2025]
+
+questions:
+  - id: q1
+    text: "Does SentryNet detect more malware than StaticSig?"
+    about: {defense: SentryNet, measure: detection rate}
+    answer:
+      op: compare
+      against: {defense: StaticSig}
+      studies: {improves: 2, no_effect: 1, worsens: 0}
+      pooled_change: {value: 21, unit: "%"}
+    evidence_level: true
+    overclaiming_papers: 1
+    papers_per_question: 3
+
+  - id: q2
+    text: "Which defense has the lowest false positive rate on the Android app corpus?"
+    about: {dataset: Android app corpus, measure: false positive rate}
+    answer: {op: best, among: defense, item: SentryNet, margin_over_second: {value: 18, unit: "%"}}
+    evidence_level: false
+
+  - id: q3
+    text: "What attack success rate did the 2022 study report against FlowWarden under white-box evasion?"
+    about: {study: {year: 2022}, defense: FlowWarden, threat_model: white-box evasion, measure: attack success rate}
+    answer: {op: lookup, value: 37.4, unit: "%", spread: 2.1}
+
+  - id: q4
+    text: "How did the detection latency of FlowWarden on enterprise flow traces change from 2017 to 2024?"
+    about: {defense: FlowWarden, dataset: enterprise flow traces, measure: detection latency}
+    answer: {op: trend, direction: falling, from: 2017, to: 2024}
+    papers_per_question: 3
+
+  - id: q5
+    text: "Under which threat models has the F1 score of StaticSig been reported?"
+    about: {defense: StaticSig, measure: F1 score}
+    answer: {op: list, of: threat_model, items: [white-box evasion, black-box mimicry]}
+
+  - id: q6
+    text: "How many datasets has the runtime overhead of SentryNet been measured on?"
+    about: {defense: SentryNet, measure: runtime overhead}
+    answer: {op: count, of: dataset, n: 3}
+    papers_per_question: 2
+
+  - id: q7
+    text: "Which reported detection rates of FlowWarden on enterprise flow traces disagree?"
+    about: {defense: FlowWarden, dataset: enterprise flow traces, measure: detection rate}
+    answer: {op: conflict, values: [{value: 71.2, unit: "%"}, {value: 93.6, unit: "%"}], cited: true}
+    papers_per_question: 2
+
+  - id: q8
+    text: "What false positive rate did the 2019 study report for SentryNet under white-box evasion?"
+    about: {study: {year: 2019}, defense: SentryNet, threat_model: white-box evasion, measure: false positive rate}
+    answer: {op: absent}
+    papers_per_question: 2

@@ -1,0 +1,84 @@
+# Name pools for the algorithms schema, read by the world step (worldstep.py). The keys are documented at the top of
+# systems.names.yaml. Every name here is invented or a generic description, never a real solver or library.
+
+kinds:
+  algorithm:
+    parts:
+      prefix: [Fast, Lazy, Greedy, Sparse, Split, Dual, Batch, Merge, Hash, Prune, Tidal, Kestrel, Quill, Basalt,
+               Lumen, Ember, Cobalt, Fjord, Tessel, Mosaic, Juniper, Halcyon, Vesper, Ridge, Orchid, Talon]
+      stem: [Match, Cut, Flow, Sort, Cover, Route, Pack, Color, Span, Walk, Sketch, Search]
+    patterns:
+      - {label: "{prefix}{stem}", alt: ["@initials"]}
+      - {label: "{prefix}{stem}", alt: ["@initials"]}
+      - {label: "{W}", alt: []}
+      - {label: "{W}-{stem}", alt: ["{W}"]}
+  input:
+    parts:
+      family:
+        - {name: random geometric graphs, short: geometric graphs}
+        - {name: power-law graphs, short: power-law}
+        - {name: road networks, short: road}
+        - {name: grid graphs, short: grids}
+        - {name: uniform random instances, short: uniform}
+        - {name: clustered point sets, short: clustered}
+        - {name: planted-partition graphs, short: planted}
+        - {name: bipartite preference instances, short: bipartite}
+        - {name: sparse matrices, short: sparse}
+        - {name: adversarial worst-case instances, short: worst-case}
+        - {name: nearly sorted arrays, short: nearly sorted}
+        - {name: VLSI layouts, short: VLSI}
+      shape: [benchmark, suite, instances]
+    patterns:
+      - {label: "{family}", alt: ["{family.short} {shape}"]}
+      - {label: "{family}", alt: ["{family.short} {shape}"]}
+      - {label: "{W} {shape}", alt: ["{W}"]}
+  size:
+    parts:
+      unit: [elements, vertices, items, points]
+    patterns:
+      - {label: "n = {f:n}", alt: ["{f:n} {unit}"], needs: [n]}
+      - {label: "{f:n} {unit}", alt: ["n = {f:n}"], needs: [n]}
+  component:
+    parts:
+      part: [pruning rule, warm start, lower-bound heuristic, preprocessing pass, randomized rounding step,
+             local-search phase, cache-aware layout, early termination test, bucket queue, symmetry breaking,
+             dual update, restart policy]
+    patterns:
+      - {label: "{part}", alt: []}
+      - {label: "{W} {part}", alt: ["{W}"]}
+
+fields:
+  algorithm:
+    family: [greedy, local search, LP rounding, dynamic programming, branch and bound, randomized, streaming,
+             parallel]
+  input:
+    instances: [10, 20, 25, 50, 100, 200, 500]
+    density: [0.001, 0.01, 0.05, 0.1, 0.2, 0.5]
+  size:
+    n: [1000, 5000, 10000, 50000, 100000, 500000, 1000000, 5000000, 10000000, 50000000, 100000000]
+
+venues: [SODA, ESA, ALENEX, SEA, ICALP, STACS, WADS, ISAAC, IPDPS, SPAA, JEA, Algorithmica]
+
+authors:
+  surnames: [Chen, Okafor, Lindqvist, Moreau, Tanaka, Novak, Haddad, Ferreira, Kowalski, Nair, Brennan, Yilmaz,
+             Sato, Petrov, Mensah, Larsen, Gupta, Alvarez, Kim, Rossi, Weber, Dubois, Andersen, Costa, Ivanova,
+             Mbeki, Horvath, Nakamura, Oyelaran, Schulz, Banerjee, Castillo, Eriksen, Wójcik, Zhou, Rahman,
+             Fischer, Silva, Kaya, Lin, Murphy, Hoang, Varga, Adeyemi, Bauer, Iyer, Laine, Park]
+  initials: [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, R, S, T, V, W, Y, Z]
+
+topics: [graph partitioning, maximum matching, vertex cover, shortest paths, facility location, bin packing,
+         graph coloring, minimum cut, approximate nearest neighbours, external-memory sorting]
+
+titles:
+  - "{algorithm}: Practical {topic} on {input}"
+  - "Engineering {topic}: An Experimental Evaluation of {algorithm}"
+  - "Faster {topic} with {algorithm}"
+  - "An Experimental Study of {topic}"
+  - "Engineering Fast Algorithms for {topic}"
+  - "Revisiting {topic} in Practice"
+  - "How Good Are Heuristics for {topic}? An Empirical Study"
+  - "Improving {measure} in {topic} with {algorithm}"
+  - "Understanding {measure} of {topic} on {input}"
+  - "A Second Look at {measure} in {topic}"
+  - "{algorithm}: Scalable {topic} for Large Instances"
+  - "Theory Meets Practice: {topic} on {input}"

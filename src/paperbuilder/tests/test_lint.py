@@ -137,6 +137,17 @@ def test_new_name_is_a_warning_not_an_error():
     assert any('"ClockPro" is a new approach' in p.message for p in ps)
 
 
+def test_no_measure_kind_is_one_plain_error():
+    """A schema whose result.measure is not a kind gets that error once, not "must name one None" per question."""
+    d = copy.deepcopy(GOOD)
+    d["schema"] = {"kinds": {"approach": {"fields": {}}, "workload": {"fields": {}}},
+                   "result": {"about": ["approach", "workload"], "measure": "metric"}}
+    d["entities"].pop("measure")
+    errs = errors(d)
+    assert any(e.where.endswith("schema › result › measure") for e in errs)
+    assert not [e for e in errs if "None" in str(e)]
+
+
 def test_range_from_scientific_notation():
     d = copy.deepcopy(GOOD)
     d["entities"]["workload"] = [{"name": "read-heavy trace", "requests": 50}]

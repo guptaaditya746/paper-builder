@@ -1,0 +1,83 @@
+# Name pools for the hci schema, read by the world step (worldstep.py). The keys are documented at the top of
+# systems.names.yaml. Technique names are invented, never real products.
+
+kinds:
+  technique:
+    parts:
+      prefix: [Glide, Tilt, Pinch, Gaze, Swipe, Tap, Hover, Dwell, Flick, Loom, Halo, Lumen, Quill, Ripple, Juniper,
+               Tessel, Marlin, Saffron, Thimble, Corvid, Wisp, Lark, Ember, Cobalt]
+      stem: [Type, Point, Menu, Board, Cursor, Lens, Select, Write, Dial, Touch]
+    patterns:
+      - {label: "{prefix}{stem}", alt: ["@initials"]}
+      - {label: "{prefix}{stem}", alt: ["@initials"]}
+      - {label: "{W}", alt: []}
+      - {label: "{W}-{stem}", alt: ["{W}"]}
+  task:
+    parts:
+      activity:
+        - {name: target selection, short: selection}
+        - {name: text entry, short: typing}
+        - {name: menu navigation, short: menu}
+        - {name: map panning, short: panning}
+        - {name: form filling, short: forms}
+        - {name: object docking, short: docking}
+        - {name: photo tagging, short: tagging}
+        - {name: spreadsheet editing, short: spreadsheet}
+        - {name: route planning, short: routing}
+        - {name: code navigation, short: code}
+        - {name: shopping checkout, short: checkout}
+        - {name: drawing, short: sketching}
+      shape: [task]
+    patterns:
+      - {label: "{activity} {shape}", alt: ["{activity.short} {shape}"]}
+      - {label: "{activity} {shape}", alt: ["{activity.short} {shape}"]}
+      - {label: "{W} {shape}", alt: ["{W}"]}
+  participants:
+    parts:
+      group: [novice users, older adults, expert users, university students, clinicians, children, crowd workers,
+              blind and low-vision users, office workers, gamers, people with motor impairments, smartwatch owners]
+    patterns:
+      - {label: "{f:n} {group}", alt: ["{group}"], needs: [n]}
+      - {label: "{group}", alt: []}
+  component:
+    parts:
+      part: [haptic feedback, audio feedback, word prediction, target magnification, snapping, undo gesture,
+             visual preview, dwell timer, error correction, adaptive layout, onboarding tutorial, auto-scroll]
+    patterns:
+      - {label: "{part}", alt: []}
+      - {label: "{W} {part}", alt: ["{W}"]}
+
+fields:
+  technique:
+    family: [touch, gesture, gaze, voice, pen, mixed reality, keyboard, tangible]
+  task:
+    trials: [10, 20, 30, 48, 60, 100, 120]
+  participants:
+    n: [12, 16, 18, 20, 24, 30, 36, 48, 64]
+    mean_age: [11.4, 22.6, 24.3, 29.8, 34.1, 41.7, 68.2, 72.5]
+
+venues: [CHI, UIST, CSCW, IUI, MobileHCI, DIS, TOCHI, ASSETS, NordiCHI, GI, IMWUT, VRST]
+
+authors:
+  surnames: [Chen, Okafor, Lindqvist, Moreau, Tanaka, Novak, Haddad, Ferreira, Kowalski, Nair, Brennan, Yilmaz,
+             Sato, Petrov, Mensah, Larsen, Gupta, Alvarez, Kim, Rossi, Weber, Dubois, Andersen, Costa, Ivanova,
+             Mbeki, Horvath, Nakamura, Oyelaran, Schulz, Banerjee, Castillo, Eriksen, Wójcik, Zhou, Rahman,
+             Fischer, Silva, Kaya, Lin, Murphy, Hoang, Varga, Adeyemi, Bauer, Iyer, Laine, Park]
+  initials: [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, R, S, T, V, W, Y, Z]
+
+topics: [touch input, text entry, gaze interaction, mid-air gestures, voice interfaces, mixed reality interaction,
+         accessible interfaces, wearable interaction]
+
+titles:
+  - "{technique}: Faster {topic} for {participants}"
+  - "{technique}: Rethinking {topic} for the {task}"
+  - "Improving {measure} in {topic} with {technique}"
+  - "Understanding {measure} of {topic} in a {task}"
+  - "When Does {technique} Help? A Controlled Study of {topic}"
+  - "An Empirical Study of {topic}"
+  - "Revisiting {topic} in the Lab and in the Wild"
+  - "Designing {topic} for {participants}"
+  - "A Second Look at {measure} in {topic}"
+  - "Towards Usable {topic}"
+  - "{topic} on the Go: A Field Study"
+  - "Comparing Techniques for {topic}: A Controlled Experiment"

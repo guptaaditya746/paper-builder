@@ -1,0 +1,77 @@
+# HCI: text entry and gaze selection techniques in controlled user studies. One question per op (docs/ops.md).
+# Check it with:  paperbuilder lint examples/cs-hci.yaml
+
+dataset: cs-hci
+seed: 15
+
+schema:
+  base: hci
+
+entities:
+  technique: [GlideType, {name: soft keyboard, family: keyboard}, {name: DwellMenu, family: gaze}]
+  task: [text entry task, target selection task, {name: map panning task, trials: 30}]
+  participants:
+    - {name: 24 older adults, n: 24, mean_age: 71.3}
+    - {name: 16 university students, n: 16, mean_age: 23.4}
+
+defaults:
+  papers_per_question: 1
+  background_share: 0.3
+  difficulty: {explicit: 0.4, paraphrased: 0.2, distributed: 0.2, complex: 0.1, contradictory: 0.1}
+  distractors_per_question: 2
+  years: [2015, 2025]
+  study_kinds: {lab: 0.8, deployment: 0.2}
+
+questions:
+  - id: q1
+    text: "Do people type faster with GlideType than with a soft keyboard?"
+    about: {technique: GlideType, measure: text entry speed}
+    answer:
+      op: compare
+      against: {technique: soft keyboard}
+      studies: {improves: 2, no_effect: 1, worsens: 0}
+      pooled_change: {value: 19, unit: "%"}
+    evidence_level: true
+    overclaiming_papers: 1
+    papers_per_question: 3
+
+  - id: q2
+    text: "Which technique has the lowest error rate on the target selection task?"
+    about: {task: target selection task, measure: error rate}
+    answer: {op: best, among: technique, item: DwellMenu, margin_over_second: {value: 22, unit: "%"}}
+    evidence_level: false
+
+  - id: q3
+    text: "What SUS score did the 2023 study report for DwellMenu with 24 older adults?"
+    about: {study: {year: 2023}, technique: DwellMenu, participants: 24 older adults, measure: SUS score}
+    answer: {op: lookup, value: 72.5, unit: points, spread: 6.1}
+
+  - id: q4
+    text: "How did the text entry task completion time of university students with a soft keyboard change from 2016 to 2022?"
+    about: {technique: soft keyboard, task: text entry task, participants: 16 university students,
+            measure: task completion time}
+    answer: {op: trend, direction: flat, from: 2016, to: 2022}
+    papers_per_question: 3
+
+  - id: q5
+    text: "On which tasks has the NASA-TLX workload of GlideType been measured?"
+    about: {technique: GlideType, measure: NASA-TLX workload}
+    answer: {op: list, of: task, items: [text entry task, map panning task]}
+
+  - id: q6
+    text: "How many techniques report pointing throughput on the target selection task?"
+    about: {task: target selection task, measure: pointing throughput}
+    answer: {op: count, of: technique, n: 3}
+    papers_per_question: 2
+
+  - id: q7
+    text: "Which reported completion times of DwellMenu on the target selection task disagree?"
+    about: {technique: DwellMenu, task: target selection task, measure: task completion time}
+    answer: {op: conflict, values: [{value: 1.42, unit: s}, {value: 2.35, unit: s}], cited: false}
+    papers_per_question: 2
+
+  - id: q8
+    text: "What error rate did older adults reach with GlideType?"
+    about: {technique: GlideType, participants: 24 older adults, measure: error rate}
+    answer: {op: absent}
+    papers_per_question: 2

@@ -1,0 +1,82 @@
+# Name pools for the security schema, read by the world step (worldstep.py). The keys are documented at the top of
+# systems.names.yaml. Every name here is invented or a generic description, never a real product or dataset.
+
+kinds:
+  defense:
+    parts:
+      prefix: [Sentry, Bastion, Warden, Aegis, Rampart, Vigil, Moat, Palisade, Lantern, Ember, Quill, Halo, Basalt,
+               Cobalt, Kestrel, Juniper, Talon, Fjord, Tessel, Corvid, Thimble, Saffron, Gantry, Ripple]
+      stem: [Guard, Shield, Scan, Trace, Sense, Watch, Lock, Net, Filter, Audit]
+    patterns:
+      - {label: "{prefix}{stem}", alt: ["@initials"]}
+      - {label: "{prefix}{stem}", alt: ["@initials"]}
+      - {label: "{W}", alt: []}
+      - {label: "{W}-{stem}", alt: ["{W}"]}
+  dataset:
+    parts:
+      source:
+        - {name: enterprise network-flow, short: flow}
+        - {name: Android app, short: Android}
+        - {name: PE binary, short: PE}
+        - {name: phishing URL, short: URL}
+        - {name: IoT telemetry, short: IoT}
+        - {name: web request, short: web}
+        - {name: DNS query, short: DNS}
+        - {name: email attachment, short: attachment}
+        - {name: cloud audit log, short: audit-log}
+        - {name: firmware image, short: firmware}
+        - {name: browser extension, short: extension}
+        - {name: smart-contract, short: contract}
+      shape: [corpus, dataset, trace collection]
+    patterns:
+      - {label: "{source} {shape}", alt: ["{source.short} {shape}"]}
+      - {label: "{source} {shape}", alt: ["{source.short} {shape}"]}
+      - {label: "{W} {shape}", alt: ["{W}"]}
+  threat_model:
+    parts:
+      goal: [evasion, mimicry, poisoning, obfuscation, replay, model extraction]
+    patterns:
+      - {label: "{f:attacker} {goal}", alt: ["{f:attacker} {goal} attacker"], needs: [attacker]}
+      - {label: "{f:adaptive} {f:attacker} {goal}", alt: ["{f:adaptive} {goal}"], needs: [attacker, adaptive]}
+      - {label: "{W} {goal} attack", alt: ["{W} attack"]}
+  component:
+    parts:
+      part: [byte n-gram features, call-graph embedding, rate limiter, allow-list filter, anomaly scorer,
+             adversarial training, sandbox replay, ensemble vote, taint tracker, feature squeezing,
+             sequence model, reputation lookup]
+    patterns:
+      - {label: "{part}", alt: []}
+      - {label: "{W} {part}", alt: ["{W}"]}
+
+fields:
+  defense:
+    family: [signature-based, anomaly-based, learned classifier, sandbox-based, provenance-based, rule-based]
+  dataset:
+    samples: [5000, 20000, 100000, 250000, 1000000, 5000000]
+    malicious_share: [0.01, 0.05, 0.1, 0.2, 0.3, 0.5]
+
+venues: [USENIX Security, IEEE S&P, CCS, NDSS, RAID, ACSAC, EuroS&P, AsiaCCS, DIMVA, ESORICS]
+
+authors:
+  surnames: [Chen, Okafor, Lindqvist, Moreau, Tanaka, Novak, Haddad, Ferreira, Kowalski, Nair, Brennan, Yilmaz,
+             Sato, Petrov, Mensah, Larsen, Gupta, Alvarez, Kim, Rossi, Weber, Dubois, Andersen, Costa, Ivanova,
+             Mbeki, Horvath, Nakamura, Oyelaran, Schulz, Banerjee, Castillo, Eriksen, Wójcik, Zhou, Rahman,
+             Fischer, Silva, Kaya, Lin, Murphy, Hoang, Varga, Adeyemi, Bauer, Iyer, Laine, Park]
+  initials: [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, R, S, T, V, W, Y, Z]
+
+topics: [malware detection, network intrusion detection, phishing detection, adversarial robustness,
+         anomaly detection, bot detection, ransomware defense, supply-chain security]
+
+titles:
+  - "{defense}: Robust {topic} under {threat_model}"
+  - "{defense}: Practical {topic} on the {dataset}"
+  - "Improving {measure} in {topic} with {defense}"
+  - "Understanding {measure} of {topic} on the {dataset}"
+  - "When Does {defense} Help? An Empirical Study of {topic}"
+  - "An Empirical Study of {topic}"
+  - "Revisiting {topic} under Adaptive Attackers"
+  - "Towards Low-False-Alarm {topic}"
+  - "The Hidden Cost of {topic}"
+  - "A Second Look at {measure} in {topic}"
+  - "{topic} in the Wild"
+  - "{defense}: Lightweight {topic} at Scale"

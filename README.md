@@ -34,7 +34,7 @@ error: questions › q1 › answer › against › approach: "LRUU" is not a kno
 The full example is `examples/caching-demo.yaml`.
 
 **1. `schema`: what exists in your world.**
-- Start from a ready-made schema (`base: systems`), then add your own kinds and fields.
+- Start from a ready-made schema (`base: systems`; also `algorithms`, `security`, `softeng`, `hci`, each with an example in `examples/cs-<base>.yaml`), then add your own kinds and fields.
 - A *kind* is a type of thing, such as approach, workload or measure. Its *fields* are its details, each with a type: text, number, count, fraction, year, a list of choices, or another kind.
 - `result` says what one reported number is about, e.g. one approach on one workload under one condition, on one measure.
 - `study` (one evaluation in one paper) and `paper` are always there.

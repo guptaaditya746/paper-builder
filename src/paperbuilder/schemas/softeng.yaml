@@ -1,0 +1,28 @@
+# Ready-made schema: software engineering tools and techniques evaluated on benchmarks (testing, analysis, repair).
+# Use it with `schema: {base: softeng}`; your own kinds, fields and entities add to it or override it.
+#
+# Field types: text, number, count (whole number >= 0), fraction (0 to 1), year,
+#   a list of choices, or the name of another kind (a reference, e.g. part_of: tool).
+# A field may give a range: {type: count, range: [1, 5000]}.
+
+description: Software engineering tools evaluated on bug and program benchmarks (bugs found, precision, coverage).
+
+kinds:
+  tool:      {fields: {family: text}}               # a tool or technique
+  component: {fields: {part_of: tool}}              # a heuristic, model or pass of a tool, for ablations
+  benchmark: {fields: {projects: {type: count, range: [1, 5000]}, bugs: {type: count, range: [1, 100000]}}}
+  language:  {fields: {paradigm: [object-oriented, functional, systems, scripting]}}
+  measure:   {fields: {unit: text, better: [lower, higher]}}
+
+result:
+  about: [tool, benchmark, language]
+  measure: measure
+
+entities:
+  measure:
+    - {name: bugs found, unit: bugs, better: higher, range: [1, 800]}
+    - {name: precision, unit: "%", better: higher, range: [5, 99.5]}
+    - {name: recall, unit: "%", better: higher, range: [5, 99.5]}
+    - {name: branch coverage, unit: "%", better: higher, range: [5, 99]}
+    - {name: correct patches, unit: patches, better: higher, range: [1, 400]}
+    - {name: analysis time, unit: min, better: lower, range: [0.1, 1440]}
