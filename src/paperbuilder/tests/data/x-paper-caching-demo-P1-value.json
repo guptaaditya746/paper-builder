@@ -1,0 +1,156 @@
+{
+ "format": "paperbuilder.paper/1",
+ "paper": "P1",
+ "title": "Paper 1 on caching",
+ "authors": [
+  "A. Author1"
+ ],
+ "year": 2015,
+ "venue": "EuroSys",
+ "plan_sha256": "bfdef43bffb3e917d13291c7d3af3f0c3762b606b9a89de384d0c08bcd539e99",
+ "writer": {
+  "model": "fake",
+  "prompt": "paragraph_v1"
+ },
+ "status": "ok",
+ "problems": [],
+ "repairs": [],
+ "text": "# Paper 1 on caching\n\n## Abstract\n\nTail latency decides how a cache feels to its users. We measure AdaptiveCache against LRU on a CDN edge trace, and we find that AdaptiveCache lowers p99 latency compared with LRU.\n\n## Introduction\n\nCaches in front of content delivery servers must keep slow requests rare. This paper studies how a replacement policy changes the slowest one percent of requests.\n\n## Experimental Setup\n\nWe replay the CDN edge trace on a 16-core server and repeat every configuration several times.\n\n## Results\n\nOn the CDN edge trace, AdaptiveCache reached a p99 latency of 62.9 ms (± 2.2 ms over 5 runs), while the recency-based LRU policy needed 53.7 ms (± 3.2 ms) for the same requests.\n\n## Conclusion\n\nAdaptiveCache reduces p99 latency compared with LRU, which makes it a good default for edge caches.\n",
+ "paragraphs": [
+  {
+   "id": "abs-1",
+   "section": "abstract",
+   "attempt": 1,
+   "start": 35,
+   "end": 214
+  },
+  {
+   "id": "intro-1",
+   "section": "introduction",
+   "attempt": 1,
+   "start": 233,
+   "end": 395
+  },
+  {
+   "id": "setup-1",
+   "section": "experimental_setup",
+   "attempt": 1,
+   "start": 420,
+   "end": 514
+  },
+  {
+   "id": "res-1",
+   "section": "results",
+   "attempt": 1,
+   "start": 528,
+   "end": 705
+  },
+  {
+   "id": "concl-1",
+   "section": "conclusion",
+   "attempt": 1,
+   "start": 722,
+   "end": 821
+  }
+ ],
+ "spans": [
+  {
+   "kind": "claim",
+   "id": "C1",
+   "part": null,
+   "form": "sentence",
+   "section": "abstract",
+   "paragraph": "abs-1",
+   "start": 150,
+   "end": 213,
+   "question": "q1"
+  },
+  {
+   "kind": "fact",
+   "id": "R1",
+   "part": null,
+   "form": "sentence",
+   "section": "results",
+   "paragraph": "res-1",
+   "start": 551,
+   "end": 620,
+   "level": "explicit",
+   "questions": [
+    "q1"
+   ]
+  },
+  {
+   "kind": "fact",
+   "id": "R2",
+   "part": null,
+   "form": "sentence",
+   "section": "results",
+   "paragraph": "res-1",
+   "start": 628,
+   "end": 704,
+   "level": "paraphrased",
+   "questions": [
+    "q1"
+   ]
+  },
+  {
+   "kind": "claim",
+   "id": "C1",
+   "part": null,
+   "form": "sentence",
+   "section": "conclusion",
+   "paragraph": "concl-1",
+   "start": 722,
+   "end": 773,
+   "question": "q1"
+  }
+ ],
+ "numbers": [
+  {
+   "placeholder": "N-1",
+   "fact": "R1",
+   "field": "value",
+   "section": "results",
+   "paragraph": "res-1",
+   "start": 590,
+   "end": 594
+  },
+  {
+   "placeholder": "N-2",
+   "fact": "R1",
+   "field": "spread",
+   "section": "results",
+   "paragraph": "res-1",
+   "start": 601,
+   "end": 604
+  },
+  {
+   "placeholder": "N-3",
+   "fact": "R1",
+   "field": "runs",
+   "section": "results",
+   "paragraph": "res-1",
+   "start": 613,
+   "end": 614
+  },
+  {
+   "placeholder": "N-4",
+   "fact": "R2",
+   "field": "value",
+   "section": "results",
+   "paragraph": "res-1",
+   "start": 664,
+   "end": 668
+  },
+  {
+   "placeholder": "N-5",
+   "fact": "R2",
+   "field": "spread",
+   "section": "results",
+   "paragraph": "res-1",
+   "start": 675,
+   "end": 678
+  }
+ ],
+ "references": []
+}
