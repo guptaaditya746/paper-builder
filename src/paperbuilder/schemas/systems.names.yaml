@@ -1,0 +1,117 @@
+# Name pools for the systems schema, read by the world step (worldstep.py) to invent names, field values, papers.
+# A schema <base>.yaml may have a <base>.names.yaml next to it; without one the world step uses generic names
+# ("Tavrin workload", invented venues and surnames), so every key below is optional.
+#
+# kinds.<kind>.parts:     lists of name parts. An item is a word ("Halo") or {name: ..., short: ...}.
+#                         Each item is used by one entity at most, while unused items are left.
+# kinds.<kind>.patterns:  how a name is made: {label: pattern, alt: [patterns], needs: [fields]}.
+#                         One pattern is picked at random per entity; a pattern is skipped when the entity lacks a
+#                         field in `needs`. Slots in a pattern:
+#                           {part}        an item of parts.<part> (the same item in the label and the aliases)
+#                           {part.short}  that item's short form (its name when it has none)
+#                           {W}           a fresh invented word ("Tavrin"); each word goes to one entity only
+#                           {f:field}     the entity's field value (e.g. {f:cores} -> 16)
+#                           {kind}        the kind's name
+#                         An alias "@initials" is the name's initials by CamelCase part: HaloLRU -> HLRU,
+#                         AdaptiveCache -> AC; it is left out for names with fewer than two parts.
+#                         Aliases that clash with any other name or alias are dropped; a label that clashes is
+#                         drawn again (case and spaces and hyphens do not count: "Halo-KV" = "halo kv").
+# fields.<kind>.<field>:  values to pick when the world step invents a field of a solver-made entity (values
+#                         outside the field's range are skipped; without a list, a value is drawn from the range).
+# venues:                 venue names for papers.
+# authors:                surnames and given-name initials; a paper has 2-6 authors written "J. K. Surname".
+# topics:                 research topics, for titles.
+# titles:                 title templates. Slots: {topic} (in title case; one topic per question), {measure} (the
+#                         measure kind's name), any result kind ({approach}, {workload}, {condition}) and {subject}
+#                         (the first result kind); a template whose slot the paper cannot fill is skipped. The entities come from the paper's study, or the question for a paper without
+#                         a study.
+
+kinds:
+  approach:
+    parts:
+      prefix: [Halo, Drift, Lumen, Ember, Quill, Vesta, Sable, Nimbus, Cinder, Aster, Talon, Rivet, Fjord, Ripple,
+               Tandem, Mosaic, Pivot, Ledger, Beacon, Kestrel, Juniper, Tessel, Wisp, Marlin, Gantry, Basalt, Lark,
+               Thimble, Corvid, Saffron]
+      stem: [Cache, LRU, LFU, KV, Store, Sched, Tier, Buf, Evict, Log]
+    patterns:
+      - {label: "{prefix}{stem}", alt: ["@initials"]}
+      - {label: "{prefix}{stem}", alt: ["@initials"]}
+      - {label: "{W}", alt: []}
+      - {label: "{W}-{stem}", alt: ["{W}"]}
+  workload:
+    parts:
+      source:
+        - {name: CDN edge, short: CDN}
+        - {name: photo-serving, short: photo}
+        - {name: object-store, short: object-store}
+        - {name: ad-serving, short: ad}
+        - {name: social-graph, short: graph}
+        - {name: e-commerce checkout, short: checkout}
+        - {name: video-on-demand, short: VoD}
+        - {name: metadata-service, short: metadata}
+        - {name: message-queue, short: queue}
+        - {name: web-search, short: search}
+        - {name: session-store, short: session}
+        - {name: log-ingest, short: ingest}
+        - {name: key-value cache, short: KV}
+        - {name: package-mirror, short: mirror}
+      shape: [trace, workload, request log]
+    patterns:
+      - {label: "{source} {shape}", alt: ["{source.short} {shape}"]}
+      - {label: "{source} {shape}", alt: ["{source.short} {shape}"]}
+      - {label: "{W} {shape}", alt: ["{W}"]}
+  condition:
+    parts:
+      host: [server, testbed, node, VM, cluster]
+    patterns:
+      - {label: "{f:cores}-core {host}", alt: ["{f:cores} cores"], needs: [cores]}
+      - {label: "{f:ram_gb} GB {host}", alt: ["{f:ram_gb} GB"], needs: [ram_gb]}
+      - {label: "{f:cores}-core, {f:ram_gb} GB {host}", alt: ["{f:cores}-core {host}"], needs: [cores, ram_gb]}
+      - {label: "{W} {host}", alt: ["{W}"]}
+  component:
+    parts:
+      part: [admission filter, ghost list, frequency sketch, prefetcher, eviction queue, size classifier,
+             write buffer, recency window, hot-key detector, compaction scheduler, bloom filter, shadow cache]
+    patterns:
+      - {label: "{part}", alt: []}
+      - {label: "{W} {part}", alt: ["{W}"]}
+
+fields:
+  approach:
+    family: [recency, frequency, hybrid, learned, size-aware, admission-based]
+  workload:
+    requests: [50000, 200000, 1000000, 2000000, 5000000, 10000000, 25000000, 50000000]
+    read_share: [0.55, 0.6, 0.7, 0.75, 0.8, 0.85, 0.95, 0.98]
+  condition:
+    cores: [4, 8, 16, 24, 32, 48, 64, 96, 128]
+    ram_gb: [16, 32, 64, 128, 192, 256, 384, 512]
+
+venues: [OSDI, SOSP, EuroSys, USENIX ATC, FAST, NSDI, SoCC, Middleware, SYSTOR, HotStorage, VLDB, ICDCS]
+
+authors:
+  surnames: [Chen, Okafor, Lindqvist, Moreau, Tanaka, Novak, Haddad, Ferreira, Kowalski, Nair, Brennan, Yilmaz,
+             Sato, Petrov, Mensah, Larsen, Gupta, Alvarez, Kim, Rossi, Weber, Dubois, Andersen, Costa, Ivanova,
+             Mbeki, Horvath, Nakamura, Oyelaran, Schulz, Banerjee, Castillo, Eriksen, Wójcik, Zhou, Rahman,
+             Fischer, Silva, Kaya, Lin, Murphy, Hoang, Varga, Adeyemi, Bauer, Iyer, Laine, Park]
+  initials: [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, R, S, T, V, W, Y, Z]
+
+topics: [cache replacement, key-value caching, storage tiering, request scheduling, cache admission,
+         memory management, flash caching, in-memory key-value stores]
+
+titles:
+  - "{approach}: Fast {topic} for the {workload}"
+  - "{approach}: Rethinking {topic} on a {condition}"
+  - "Improving {measure} in {topic} with {approach}"
+  - "Understanding {measure} of {topic} under the {workload}"
+  - "When Does {approach} Help? A Measurement Study of {topic}"
+  - "Lessons from Deploying {approach} in Production"
+  - "{approach}: Low-Overhead {topic} at Scale"
+  - "Revisiting {topic}: Evidence from the {workload}"
+  - "An Empirical Study of {topic}"
+  - "Revisiting {topic} at Scale"
+  - "Towards Predictable {measure} in {topic}"
+  - "{topic} in the Wild"
+  - "The Hidden Cost of {topic}"
+  - "Rethinking {topic} for Modern Hardware"
+  - "A Second Look at {measure} in {topic}"
+  - "What Really Matters in {topic}? Lessons from Five Years of Deployments"
