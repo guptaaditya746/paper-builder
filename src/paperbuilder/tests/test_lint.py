@@ -129,3 +129,8 @@ def test_range_from_scientific_notation():
     d = copy.deepcopy(GOOD)
     d["entities"]["workload"] = [{"name": "read-heavy trace", "requests": 50}]
     assert any("outside its range 100000–1e+07" in str(e) for e in errors(d))
+
+
+def test_name_pool_files_are_not_ready_made_schemas():
+    from paperbuilder.schema import bases
+    assert "systems" in bases() and not any(b.endswith(".names") for b in bases())

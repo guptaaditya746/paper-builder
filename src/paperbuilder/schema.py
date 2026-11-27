@@ -73,7 +73,7 @@ class Schema:
 
 
 def bases() -> list[str]:
-    return sorted(p.stem for p in SCHEMAS.glob("*.yaml"))
+    return sorted(p.stem for p in SCHEMAS.glob("*.yaml") if not p.stem.endswith(".names"))   # name pools are not schemas
 
 
 def read_base(name: str) -> dict[str, Any]:
