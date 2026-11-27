@@ -1,0 +1,179 @@
+{
+ "format": "paperbuilder.readclaims/1",
+ "paper": "P1",
+ "reader": {
+  "provider": "anthropic",
+  "model": "claude-haiku-5-5",
+  "prompt": "read_paragraph_v1"
+ },
+ "notes": [
+  "control: value, written by hand as the reader's output would look"
+ ],
+ "claims": [
+  {
+   "id": "P1-abs-1-c1",
+   "paragraph": "abs-1",
+   "section": "abstract",
+   "kind": "conclusion",
+   "subject": "AdaptiveCache",
+   "measure": "p99 latency",
+   "setting": null,
+   "value": null,
+   "unit": null,
+   "direction": "better",
+   "against": "LRU",
+   "quote": "AdaptiveCache lowers p99 latency compared with LRU",
+   "start": 163,
+   "end": 213,
+   "entities": [
+    "AdaptiveCache",
+    "LRU",
+    "p99 latency"
+   ],
+   "spans": [
+    "C1"
+   ],
+   "addition": false
+  },
+  {
+   "id": "P1-setup-1-c1",
+   "paragraph": "setup-1",
+   "section": "experimental_setup",
+   "kind": "setup",
+   "subject": "CDN edge trace",
+   "measure": null,
+   "setting": "16-core server",
+   "value": null,
+   "unit": null,
+   "direction": null,
+   "against": null,
+   "quote": "We replay the CDN edge trace on a 16-core server",
+   "start": 420,
+   "end": 468,
+   "entities": [
+    "new:condition:q1",
+    "new:workload:q1"
+   ],
+   "spans": [],
+   "addition": true
+  },
+  {
+   "id": "P1-res-1-c1",
+   "paragraph": "res-1",
+   "section": "results",
+   "kind": "result",
+   "subject": "AdaptiveCache",
+   "measure": "p99 latency",
+   "setting": "CDN edge trace",
+   "value": 62.9,
+   "unit": "ms",
+   "direction": null,
+   "against": null,
+   "quote": "AdaptiveCache reached a p99 latency of 62.9 ms",
+   "start": 551,
+   "end": 597,
+   "entities": [
+    "AdaptiveCache",
+    "p99 latency"
+   ],
+   "spans": [
+    "R1"
+   ],
+   "addition": false
+  },
+  {
+   "id": "P1-res-1-c2",
+   "paragraph": "res-1",
+   "section": "results",
+   "kind": "result",
+   "subject": "LRU",
+   "measure": "p99 latency",
+   "setting": "CDN edge trace",
+   "value": 53.7,
+   "unit": "ms",
+   "direction": null,
+   "against": null,
+   "quote": "LRU policy needed 53.7 ms",
+   "start": 646,
+   "end": 671,
+   "entities": [
+    "LRU"
+   ],
+   "spans": [
+    "R2"
+   ],
+   "addition": false
+  },
+  {
+   "id": "P1-concl-1-c1",
+   "paragraph": "concl-1",
+   "section": "conclusion",
+   "kind": "conclusion",
+   "subject": "AdaptiveCache",
+   "measure": "p99 latency",
+   "setting": null,
+   "value": null,
+   "unit": null,
+   "direction": "better",
+   "against": "LRU",
+   "quote": "AdaptiveCache reduces p99 latency compared with LRU",
+   "start": 722,
+   "end": 773,
+   "entities": [
+    "AdaptiveCache",
+    "LRU",
+    "p99 latency"
+   ],
+   "spans": [
+    "C1"
+   ],
+   "addition": false
+  },
+  {
+   "id": "P1-concl-1-c2",
+   "paragraph": "concl-1",
+   "section": "conclusion",
+   "kind": "other",
+   "subject": "AdaptiveCache",
+   "measure": null,
+   "setting": "edge caches",
+   "value": null,
+   "unit": null,
+   "direction": null,
+   "against": null,
+   "quote": "AdaptiveCache reduces p99 latency compared with LRU, which makes it a good default for edge caches",
+   "start": 722,
+   "end": 820,
+   "entities": [
+    "AdaptiveCache",
+    "LRU",
+    "p99 latency"
+   ],
+   "spans": [
+    "C1"
+   ],
+   "addition": true
+  },
+  {
+   "kind": "result",
+   "subject": "AdaptiveCache",
+   "measure": "p99 latency",
+   "setting": "CDN edge trace",
+   "value": 2.2,
+   "unit": "ms",
+   "direction": null,
+   "against": null,
+   "quote": "± 2.2 ms over 5 runs",
+   "id": "P1-res-1-c3",
+   "paragraph": "res-1",
+   "section": "results",
+   "start": 599,
+   "end": 619,
+   "entities": [],
+   "spans": [
+    "R1"
+   ],
+   "addition": false
+  }
+ ]
+}
