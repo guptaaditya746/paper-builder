@@ -55,3 +55,18 @@ def test_distractors_and_background_leave_new_op_answers_unchanged(seed):
         assert ops.registry()[op].differences(q["answer"], after[qid]) == [], qid
     assert formats.recheck(full, data) == {}
     assert formats.validate(full, "world") == []
+
+
+def test_fake_writer_drafts_pass_the_check_step_and_fill():
+    """write (FakeWriter) -> check -> fill on the example world's plans: no problems, valid papers, exact spans."""
+    import json
+    from pathlib import Path
+
+    from paperbuilder import checkstep, write
+    here = Path(__file__).parent / "data"
+    world = json.loads((here / "world-caching-demo.json").read_text(encoding="utf-8"))
+    plans = json.loads((here / "d-plans-caching-demo.json").read_text(encoding="utf-8"))
+    for d, p in zip(write.draft_all(plans, world, write.FakeWriter()), plans):
+        assert [str(x) for x in checkstep.problems(d, p, world)] == [], p["paper"]
+        paper = checkstep.fill(d, p, world)
+        assert formats.validate(paper, "paper") == [], p["paper"]
