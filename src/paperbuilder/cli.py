@@ -1,7 +1,8 @@
-"""Command line: paperbuilder lint | estimate | build | reverify | variant | report."""
+"""Command line: paperbuilder lint | estimate | build | reverify | variant | report | export."""
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 
 from paperbuilder import lint as lint_
@@ -116,6 +117,21 @@ def cmd_variant(path: str, cfg: str, base: str | None, out: str | None, change: 
     return 0 if v["verification"]["verified"] else 1
 
 
+def cmd_export(run_dir: str, to: str, out: str, domain: str | None = None) -> int:
+    from paperbuilder import exporters
+    known = exporters.registry()
+    if to not in known:
+        print(f"unknown export format {to!r}; known: {', '.join(sorted(known)) or 'none (is the package installed?)'}")
+        return 2
+    try:
+        got = known[to].export(run_dir, out, domain=domain)
+    except ValueError as e:
+        print(f"refused: {e}")
+        return 1
+    print(json.dumps(got, indent=1, ensure_ascii=False))
+    return 0
+
+
 def later(name: str, phase: int):
     def run(path: str) -> int:
         code = cmd_lint(path)
@@ -150,9 +166,16 @@ def main(argv: list[str] | None = None) -> int:
         if name == "variant":
             sp.add_argument("--change", required=True, help="<fact-id>=<new value>, e.g. R1=53.0 (a result fact)")
             sp.add_argument("--base", default=None, help="the base build's folder (default runs/<dataset>)")
+    ex = sub.add_parser("export", help="write a finished build in another format (plugins: paperbuilder.exporters)")
+    ex.add_argument("run_dir", help="the build's run folder, e.g. runs/caching-demo")
+    ex.add_argument("--to", default="thesis-seed", help="export format (default thesis-seed)")
+    ex.add_argument("--out", required=True, help="output folder (thesis-seed: a data folder; writes seed/ and dataset/)")
+    ex.add_argument("--domain", default=None, help="thesis-seed: domain name (default pb_<dataset>)")
     a = ap.parse_args(argv)
     if a.command == "variant":
         return cmd_variant(a.input, a.config, a.base, a.out, a.change)
+    if a.command == "export":
+        return cmd_export(a.run_dir, a.to, a.out, a.domain)
     if a.command in ("estimate", "build", "reverify"):
         return COMMANDS[a.command][1](a.input, a.config, a.out)
     return COMMANDS[a.command][1](a.input)
