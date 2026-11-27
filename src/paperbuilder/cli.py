@@ -1,4 +1,4 @@
-"""Command line: paperbuilder lint | estimate | build | report."""
+"""Command line: paperbuilder lint | estimate | build | reverify | variant | report."""
 from __future__ import annotations
 
 import argparse
@@ -90,6 +90,32 @@ def cmd_reverify(path: str, cfg: str = "config.yaml", out: str | None = None) ->
     return 0
 
 
+def cmd_variant(path: str, cfg: str, base: str | None, out: str | None, change: str) -> int:
+    from pathlib import Path
+
+    from paperbuilder import variants
+    if cmd_lint(path):
+        return 1
+    data, s = _load(path, cfg)
+    src = Path(base or Path("runs") / str(data["dataset"]))
+    try:
+        fid = variants.parse_change(change)[0]
+        dest = Path(out or Path("runs") / f"{data['dataset']}-variant-{fid}")
+        v = variants.variant(data, s, src, dest, change)
+    except variants.Refused as e:
+        print(f"Refused: {e}")
+        return 1
+    for q in v["questions"]:
+        if q["changed"]:
+            print(f"{q['question']} ({q['op']}): {variants._short(q['before'])} -> {variants._short(q['after'])}")
+    if not any(q["changed"] for q in v["questions"]):
+        print("no answer changes")
+    print(f"{len(v['paragraphs']['rewritten'])} paragraph(s) written again, {len(v['paragraphs']['refilled'])} "
+          f"refilled; papers checked again: {', '.join(v['papers']['affected']) or 'none'}")
+    print(f"new value verified: {'yes' if v['verification']['verified'] else 'NO'} -> {dest / 'variant.json'}")
+    return 0 if v["verification"]["verified"] else 1
+
+
 def later(name: str, phase: int):
     def run(path: str) -> int:
         code = cmd_lint(path)
@@ -105,6 +131,7 @@ COMMANDS = {
     "estimate": ("estimate model calls, tokens and cost of a build", cmd_estimate),
     "build": ("build the papers and the report", cmd_build),
     "reverify": ("verify a finished build again, without writing anything new", cmd_reverify),
+    "variant": ("change one result of a finished build; rewrite and check only what it touches", cmd_variant),
     "report": ("write report.html for a finished build", later("report", 6)),
 }
 
@@ -116,10 +143,16 @@ def main(argv: list[str] | None = None) -> int:
     for name, (help_, _) in COMMANDS.items():
         sp = sub.add_parser(name, help=help_)
         sp.add_argument("input", help="the input file, e.g. examples/caching-demo.yaml")
-        if name in ("estimate", "build", "reverify"):
+        if name in ("estimate", "build", "reverify", "variant"):
             sp.add_argument("--config", default="config.yaml", help="model roles (see config.example.yaml)")
-            sp.add_argument("--out", default=None, help="output folder (default runs/<dataset>)")
+            sp.add_argument("--out", default=None, help="output folder (default runs/<dataset>"
+                            + ("-variant-<fact>)" if name == "variant" else ")"))
+        if name == "variant":
+            sp.add_argument("--change", required=True, help="<fact-id>=<new value>, e.g. R1=53.0 (a result fact)")
+            sp.add_argument("--base", default=None, help="the base build's folder (default runs/<dataset>)")
     a = ap.parse_args(argv)
+    if a.command == "variant":
+        return cmd_variant(a.input, a.config, a.base, a.out, a.change)
     if a.command in ("estimate", "build", "reverify"):
         return COMMANDS[a.command][1](a.input, a.config, a.out)
     return COMMANDS[a.command][1](a.input)

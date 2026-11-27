@@ -1,0 +1,116 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "paperbuilder/variant.schema.json",
+ "title": "variant: one result value of a base build changed, and what that changed",
+ "description": "Written by paperbuilder variant (variants.py) into the variant's folder. See docs/variants.md.",
+ "type": "object",
+ "required": ["format", "dataset", "base", "change", "comparisons_recomputed", "questions", "claims_changed",
+              "papers", "paragraphs", "writer_calls", "verification"],
+ "additionalProperties": false,
+ "properties": {
+  "format": {"const": "paperbuilder.variant/1"},
+  "dataset": {"type": "string", "description": "the base build's dataset"},
+  "base": {"type": "string", "description": "the base build's folder"},
+  "change": {
+   "type": "object",
+   "required": ["fact", "kind", "measure", "unit", "study", "paper", "old", "new", "decimals"],
+   "additionalProperties": false,
+   "properties": {
+    "fact": {"type": "string", "description": "the changed result fact id"},
+    "kind": {"const": "result"},
+    "measure": {"type": "string"},
+    "unit": {"type": "string"},
+    "study": {"type": "string"},
+    "paper": {"type": "string", "description": "the paper of the fact's study"},
+    "old": {"type": "number"},
+    "new": {"type": "number"},
+    "decimals": {"type": ["integer", "null"], "description": "decimals the new value prints with"}
+   }
+  },
+  "comparisons_recomputed": {"type": "array", "items": {"type": "string"},
+                             "description": "comparison facts built on the changed result, recomputed"},
+  "questions": {
+   "type": "array",
+   "description": "every question: its answer recomputed from the base world and from the changed world; the change is the pair's gold",
+   "items": {
+    "type": "object",
+    "required": ["question", "op", "before", "after", "changed"],
+    "additionalProperties": false,
+    "properties": {
+     "question": {"type": "string"},
+     "op": {"type": "string"},
+     "before": {"description": "recomputed from the base world (exact numbers)"},
+     "after": {"description": "recomputed from the changed world (exact numbers)"},
+     "gold_before": {"type": "object", "description": "the base world's given answer"},
+     "gold_after": {"type": "object", "description": "the variant world's given answer, at the input's precision"},
+     "changed": {"type": "boolean"},
+     "note": {"type": "string"}
+    }
+   }
+  },
+  "claims_changed": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": ["paper", "claim", "question", "before", "after"],
+    "additionalProperties": false,
+    "properties": {
+     "paper": {"type": "string"}, "claim": {"type": "string"}, "question": {"type": "string"},
+     "before": {"type": "object"}, "after": {"type": "object"}
+    }
+   }
+  },
+  "papers": {
+   "type": "object",
+   "required": ["affected", "copied", "contradictions_changed"],
+   "additionalProperties": false,
+   "properties": {
+    "affected": {"$ref": "#/$defs/ids", "description": "checked, verified and read again"},
+    "copied": {"$ref": "#/$defs/ids", "description": "copied from the base unchanged"},
+    "contradictions_changed": {"$ref": "#/$defs/ids", "description": "papers whose contradictions file differs from the base"}
+   }
+  },
+  "paragraphs": {
+   "type": "object",
+   "required": ["rewritten", "refilled", "text_changed"],
+   "additionalProperties": false,
+   "properties": {
+    "rewritten": {"$ref": "#/$defs/paragraphs", "description": "the writer prompt changed: written again"},
+    "refilled": {"$ref": "#/$defs/paragraphs", "description": "same writer prompt, new numbers or table cells: text copied, numbers filled again"},
+    "text_changed": {"$ref": "#/$defs/paragraphs", "description": "final paper text differs from the base"}
+   }
+  },
+  "writer_calls": {"type": "integer", "minimum": 0, "description": "paragraphs sent to the writer"},
+  "verification": {
+   "type": "object",
+   "required": ["printed", "spans", "verified"],
+   "additionalProperties": false,
+   "properties": {
+    "printed": {"type": "string", "description": "the new value as papers print it"},
+    "spans": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "required": ["paper", "paragraph", "part", "form", "verdict", "states_new_value"],
+      "additionalProperties": false,
+      "properties": {
+       "paper": {"type": "string"}, "paragraph": {"type": "string"},
+       "part": {"type": ["integer", "null"]}, "form": {"type": ["string", "null"]},
+       "verdict": {"enum": ["verified", "failed", "unclear", "missing"]},
+       "states_new_value": {"type": "boolean"}
+      }
+     }
+    },
+    "verified": {"type": "boolean", "description": "every span of the changed fact that carries numbers is verified and prints the new value"}
+   }
+  }
+ },
+ "$defs": {
+  "ids": {"type": "array", "items": {"type": "string"}},
+  "paragraphs": {
+   "type": "array",
+   "items": {"type": "object", "required": ["paper", "paragraph"], "additionalProperties": false,
+             "properties": {"paper": {"type": "string"}, "paragraph": {"type": "string"}}}
+  }
+ }
+}
