@@ -12,6 +12,8 @@ The examples use the systems schema from the README:
 - `result.about: [approach, workload, condition]`, `result.measure: measure`
 - measures: p99 latency (ms, lower is better), throughput (req/s, higher is better), energy per request (mJ, lower is better)
 
+**Precision.** The precision you write is the precision papers report and gold uses. `-18` means −18 ± 0.5 (from −18.5 to −17.5); `-18.50` means −18.50 ± 0.005. Lint prints this for every number in an answer. The solver accepts any value that rounds to what you wrote. Papers print the number with your decimals (`12.40` stays `12.40`), and gold keeps both your value and the exact value recomputed from the facts.
+
 In `about`, a kind takes a name (`approach: LRU`), field values (`study: {year: 2019}`), or several names that say how they combine: `{all: [A, B]}` (each of these) or `{any: [A, B]}` (one of these). A bare list is rejected.
 
 Words used below:

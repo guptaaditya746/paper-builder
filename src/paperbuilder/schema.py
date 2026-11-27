@@ -50,6 +50,29 @@ def _mapping(loader: _Loader, node: yaml.MappingNode, deep: bool = False) -> dic
 _Loader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _mapping)
 
 
+class Written(float):
+    """A number as the user wrote it: equal to the float, and keeping its text, so 18.50 keeps 2 decimals.
+    The precision the user writes is the precision papers report and gold uses (facts.decimals_of)."""
+    text: str
+
+    def __new__(cls, value: float, text: str) -> Written:
+        x = super().__new__(cls, value)
+        x.text = text
+        return x
+
+    def __reduce__(self):                       # copy and deepcopy keep the text
+        return (Written, (float(self), self.text))
+
+
+def _float(loader: _Loader, node: yaml.ScalarNode) -> float:
+    v = yaml.SafeLoader.construct_yaml_float(loader, node)
+    text = str(node.value).replace("_", "")
+    return Written(v, text) if math.isfinite(v) else v
+
+
+_Loader.add_constructor("tag:yaml.org,2002:float", _float)
+
+
 def read_yaml(text: str) -> Any:
     return yaml.load(text, Loader=_Loader)
 

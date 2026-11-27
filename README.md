@@ -49,6 +49,8 @@ The full example is `examples/caching-demo.yaml`.
 - `about`: what it is about, e.g. `{approach: AdaptiveCache, measure: p99 latency}`;
 - `answer`: the answer, starting with an op.
 
+Numbers in answers are read at the precision you write: `-18` means −18 ± 0.5, `-18.50` means −18.50 ± 0.005. Papers report them that way.
+
 The **op** fixes the answer's shape. The built-in ops are compare, best, lookup, trend, list, count, conflict and absent. `docs/ops.md` gives each op's answer shape and a worked example.
 
 In `about`, a kind takes:

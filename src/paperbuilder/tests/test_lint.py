@@ -22,7 +22,16 @@ def errors(d) -> list[lint.Problem]:
 
 
 def test_example_passes():
-    assert lint.lint(copy.deepcopy(GOOD)) == []
+    assert [p for p in lint.lint(copy.deepcopy(GOOD)) if p.level != "note"] == []
+
+
+def test_answer_numbers_are_read_as_half_a_unit():
+    notes = {p.where: p.message for p in lint.lint(copy.deepcopy(GOOD)) if p.level == "note"}
+    assert notes["questions › q1 › answer › pooled_change › value"].startswith(
+        "-18 is read as -18 ± 0.5 (from -18.5 to -17.5): papers report it with 0 decimals")
+    d = read_yaml(EXAMPLE.read_text().replace("value: -18,", "value: -18.50,"))
+    notes = {p.where: p.message for p in lint.lint(d) if p.level == "note"}
+    assert notes["questions › q1 › answer › pooled_change › value"].startswith("-18.50 is read as -18.50 ± 0.005")
 
 
 def test_cli_exit_codes(tmp_path, capsys):

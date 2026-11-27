@@ -474,6 +474,14 @@
             "string",
             "null"
           ]
+        },
+        "decimals": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "decimals papers print value and spread with (the precision the user wrote, for answer values)"
         }
       }
     },
@@ -625,6 +633,18 @@
             "type": "string"
           },
           "description": "ids of its evidence facts"
+        },
+        "decimals": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "description": "gold precision: each number of the given answer and the decimals it was written with, e.g. {\"pooled_change.value\": 0}. A number is read as +- half a unit of its last decimal."
+        },
+        "exact": {
+          "type": "object",
+          "description": "gold exact values: the answer recomputed from the world's results at full precision"
         }
       }
     }

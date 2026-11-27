@@ -37,6 +37,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
+from paperbuilder import facts as F
 from paperbuilder import formats, lint
 from paperbuilder.names import Namer
 from paperbuilder.ops import same_number
@@ -474,7 +475,8 @@ def build(solution: dict[str, Any], data: dict[str, Any], seed: int) -> dict[str
         facts.append({"id": r["id"], "kind": "result", "role": "evidence" if r["questions"] else "background",
                       "questions": list(r["questions"]), "study": r["study"], "about": dict(r["about"]),
                       "measure": r["measure"], "value": r["value"], "spread": r["spread"], "unit": r["unit"],
-                      "without": r.get("without")})
+                      "without": r.get("without"),
+                      **({"decimals": r["decimals"]} if r.get("decimals") is not None else {})})
     n = 0
 
     def fid() -> str:
@@ -505,6 +507,8 @@ def build(solution: dict[str, Any], data: dict[str, Any], seed: int) -> dict[str
         if x["cites"] not in papers[x["paper"]]["cites"]:
             papers[x["paper"]]["cites"].append(x["cites"])
 
+    # gold exact values: each answer as recomputed from the results (the solver's full-precision read-back)
+    exact = {str(o["question"]): o.get("recomputed") or {} for o in solution.get("questions", [])}
     world = {
         "format": FORMAT, "dataset": dataset, "seed": int(seed),
         "schema": {"kinds": {k: {fn: field_json(f) for fn, f in fs.items()} for k, fs in sch.kinds.items()},
@@ -518,6 +522,8 @@ def build(solution: dict[str, Any], data: dict[str, Any], seed: int) -> dict[str
                        "evidence_level": bool(q.get("evidence_level", False)),
                        "overclaiming_papers": int(q.get("overclaiming_papers", 0)),
                        "papers": q_papers[str(q["id"])],
+                       "decimals": F.answer_decimals(q["answer"]),
+                       "exact": exact.get(str(q["id"]), {}),
                        "facts": [f["id"] for f in facts if str(q["id"]) in f["questions"]]} for q in qs],
     }
     errs = formats.validate(world, "world") + rule_errors(world)

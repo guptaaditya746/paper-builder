@@ -41,6 +41,6 @@ Fact kinds:
 | `author_claim` | paper, statement (op-shaped), overclaims |
 | `comparison` | results (two result ids from one study), change {value, unit: "%"} |
 
-`questions` repeats each input question with its `papers` (the question's papers) and `facts` (its evidence fact ids).
+`questions` repeats each input question with its `papers` (the question's papers) and `facts` (its evidence fact ids). Gold fields: `decimals` gives each number of the given answer with the decimals it was written with (e.g. `{"pooled_change.value": 0}`), and the answer is read as ± half a unit of that last decimal. `exact` holds the answer recomputed from the world's results at full precision. A result fact may carry `decimals`, the precision papers print its value and spread with.
 
 The test fixture `src/paperbuilder/tests/data/world-caching-demo.json` is a valid world for `examples/caching-demo.yaml`.

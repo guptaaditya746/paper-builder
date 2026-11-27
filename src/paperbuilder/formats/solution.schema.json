@@ -3,75 +3,206 @@
   "$id": "paperbuilder/solution.schema.json",
   "title": "solution.json: the facts the solver made so that every given answer holds",
   "type": "object",
-  "required": ["entities", "studies", "results", "questions"],
+  "required": [
+    "entities",
+    "studies",
+    "results",
+    "questions"
+  ],
   "additionalProperties": false,
   "properties": {
     "entities": {
       "description": "Entity id -> entity. A named entity's id is its name; a solver-made one is new:<kind>:<tag> with name null.",
       "type": "object",
-      "additionalProperties": {"$ref": "#/$defs/entity"}
+      "additionalProperties": {
+        "$ref": "#/$defs/entity"
+      }
     },
     "studies": {
       "description": "Study id (S<n>) -> study. One study per paper per question.",
       "type": "object",
-      "additionalProperties": {"$ref": "#/$defs/study"}
+      "additionalProperties": {
+        "$ref": "#/$defs/study"
+      }
     },
-    "results": {"type": "array", "items": {"$ref": "#/$defs/result"}},
-    "questions": {"type": "array", "items": {"$ref": "#/$defs/outcome"}}
+    "results": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/result"
+      }
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/outcome"
+      }
+    }
   },
   "$defs": {
-    "id": {"type": "string", "minLength": 1},
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
     "entity": {
       "type": "object",
-      "required": ["id", "kind", "name", "fields", "new"],
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "fields",
+        "new"
+      ],
       "additionalProperties": false,
       "properties": {
-        "id": {"$ref": "#/$defs/id"},
-        "kind": {"type": "string"},
-        "name": {"type": ["string", "null"], "description": "null: the world step invents the name"},
-        "fields": {"type": "object"},
-        "new": {"type": "boolean", "description": "made by the solver or named only in a question, not listed under entities"}
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "null: the world step invents the name"
+        },
+        "fields": {
+          "type": "object"
+        },
+        "new": {
+          "type": "boolean",
+          "description": "made by the solver or named only in a question, not listed under entities"
+        }
       }
     },
     "study": {
       "type": "object",
-      "required": ["id", "question", "year", "runs", "paper"],
+      "required": [
+        "id",
+        "question",
+        "year",
+        "runs",
+        "paper"
+      ],
       "additionalProperties": false,
       "properties": {
-        "id": {"type": "string", "pattern": "^S[0-9]+$"},
-        "question": {"type": "string", "description": "the question this study was made for"},
-        "year": {"type": "integer"},
-        "runs": {"type": "integer", "minimum": 1},
-        "paper": {"type": "object", "description": "fields the study's paper must have (from about.paper), e.g. {venue: X}"}
+        "id": {
+          "type": "string",
+          "pattern": "^S[0-9]+$"
+        },
+        "question": {
+          "type": "string",
+          "description": "the question this study was made for"
+        },
+        "year": {
+          "type": "integer"
+        },
+        "runs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "paper": {
+          "type": "object",
+          "description": "fields the study's paper must have (from about.paper), e.g. {venue: X}"
+        }
       }
     },
     "result": {
       "type": "object",
-      "required": ["id", "study", "about", "measure", "value", "spread", "unit", "without", "questions"],
+      "required": [
+        "id",
+        "study",
+        "about",
+        "measure",
+        "value",
+        "spread",
+        "unit",
+        "without",
+        "questions"
+      ],
       "additionalProperties": false,
       "properties": {
-        "id": {"type": "string", "pattern": "^R[0-9]+$"},
-        "study": {"type": "string"},
-        "about": {"type": "object", "description": "kind -> entity id, one per kind in schema.result.about",
-                  "additionalProperties": {"type": "string"}},
-        "measure": {"type": "string", "description": "measure entity id"},
-        "value": {"type": "number", "exclusiveMinimum": 0},
-        "spread": {"type": "number", "minimum": 0, "description": "standard deviation over the study's runs"},
-        "unit": {"type": "string"},
-        "without": {"type": ["string", "null"], "description": "component left out (ablation), or null"},
-        "questions": {"type": "array", "items": {"type": "string"}}
+        "id": {
+          "type": "string",
+          "pattern": "^R[0-9]+$"
+        },
+        "study": {
+          "type": "string"
+        },
+        "about": {
+          "type": "object",
+          "description": "kind -> entity id, one per kind in schema.result.about",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "measure": {
+          "type": "string",
+          "description": "measure entity id"
+        },
+        "value": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "spread": {
+          "type": "number",
+          "minimum": 0,
+          "description": "standard deviation over the study's runs"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "without": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "component left out (ablation), or null"
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "decimals": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "decimals papers print value and spread with; null: the value's own"
+        }
       }
     },
     "outcome": {
       "type": "object",
-      "required": ["question", "op", "ok", "message", "recomputed"],
+      "required": [
+        "question",
+        "op",
+        "ok",
+        "message",
+        "recomputed"
+      ],
       "additionalProperties": false,
       "properties": {
-        "question": {"type": "string"},
-        "op": {"type": "string"},
-        "ok": {"type": "boolean"},
-        "message": {"type": "string"},
-        "recomputed": {"type": "object", "description": "the answer read back from all facts (empty when not solved)"}
+        "question": {
+          "type": "string"
+        },
+        "op": {
+          "type": "string"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "message": {
+          "type": "string"
+        },
+        "recomputed": {
+          "type": "object",
+          "description": "the answer read back from all facts (empty when not solved)"
+        }
       }
     }
   }

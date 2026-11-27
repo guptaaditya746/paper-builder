@@ -407,9 +407,10 @@ class Compare(Op):
             st = trial.add_study(qid, int(study_f.get("year", rng.randint(*sc.ctx.defaults["years"]))), r,
                                  about.get("paper"))
             trial.add_result(study=st.id, about=dict(side_a), measure=str(about[sc.mk]), value=va,
-                             spread=max(F.rounded(va * cva, d), 10.0 ** -d), unit=unit, questions=[qid])
+                             spread=max(F.rounded(va * cva, d), 10.0 ** -d), unit=unit, questions=[qid], decimals=d)
             trial.add_result(study=st.id, about=dict(side_b), measure=str(about[sc.mk]), value=vb,
-                             spread=max(F.rounded(vb * cvb, d), 10.0 ** -d), unit=unit, without=wo, questions=[qid])
+                             spread=max(F.rounded(vb * cvb, d), 10.0 ** -d), unit=unit, without=wo, questions=[qid],
+                             decimals=d)
         return True
 
     def recompute(self, sc, q, sol):
@@ -519,7 +520,7 @@ class Best(Op):
                 for i in g:
                     trial.add_result(study=st.id, about=setting | {among: ids[i]}, measure=str(about[sc.mk]),
                                      value=values[i], spread=sd_for(rng, values[i], d), unit=str(m["unit"]),
-                                     questions=[qid])
+                                     questions=[qid], decimals=d)
             if self.keep_if_right(sc, q, trial):
                 return
         raise Impossible(f"a margin of {ans['margin_over_second']['value']}% does not fit the range of "
@@ -580,7 +581,8 @@ class Lookup(Op):
                                  int(study_f.get("runs", rng.choice((3, 5, 10)))), about.get("paper"))
             spread = float(ans["spread"]) if "spread" in ans else sd_for(rng, value, d)
             trial.add_result(study=st.id, about=setting, measure=str(about[sc.mk]), value=value, spread=spread,
-                             unit=str(m["unit"]), questions=[qid])
+                             unit=str(m["unit"]), questions=[qid],      # reported at the precision the user wrote
+                             decimals=max(d, F.decimals_of(ans["spread"]) if "spread" in ans else d))
             if self.keep_if_right(sc, q, trial):
                 return
         n = len(self.matching(sc, q, sc.sol))
@@ -1072,11 +1074,11 @@ class Conflict(Op):
             else:                               # the least noise: never overlaps (checked above)
                 runs, spreads = [rmax, rmax], least
             trial = copy.deepcopy(sc.sol)
-            for v, s, r in zip(vs, spreads, runs):
+            for v, s, r, dv in zip(vs, spreads, runs, (F.decimals_of(x["value"]) for x in ans["values"])):
                 st = sc.study(qid, about, rng, sol=trial)
                 st.runs = r
                 trial.add_result(study=st.id, about=dict(setting), measure=name, value=v, spread=s, unit=unit,
-                                 without=wo, questions=[qid])
+                                 without=wo, questions=[qid], decimals=dv)   # the precision the user wrote
             if self.keep_if_right(sc, q, trial):
                 return
         n = len(self.matching(sc, q, sc.sol))

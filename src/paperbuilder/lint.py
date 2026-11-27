@@ -34,7 +34,7 @@ CLOSE = 0.75     # similarity above which an unknown word is treated as a typo o
 
 @dataclass
 class Problem:
-    level: str        # "error" or "warning"
+    level: str        # "error", "warning", or "note" (information only)
     where: str        # e.g. "questions › q1 › answer › against"
     message: str
     fix: str = ""
@@ -68,6 +68,9 @@ class Ctx:
 
     def warn(self, where: str, message: str, fix: str = "") -> None:
         self.problems.append(Problem("warning", where, message, fix))
+
+    def note(self, where: str, message: str) -> None:
+        self.problems.append(Problem("note", where, message))
 
     def unknown_keys(self, d: dict[str, Any], allowed: tuple[str, ...] | list[str], where: str, what: str) -> None:
         for k in d:
@@ -516,6 +519,7 @@ def _question(ctx: Ctx, i: int, q: Any) -> None:
     if any(k not in ans for k in op.required):
         return
     op.check(ctx, q, about, ans, papers, where)
+    precision_notes(ctx, ans, where + " › answer")
     ev = q.get("evidence_level")
     if ev is not None and not isinstance(ev, bool):
         ctx.error(where + " › evidence_level", f"should be true or false, got {ev!r}")
@@ -530,6 +534,22 @@ def _question(ctx: Ctx, i: int, q: Any) -> None:
         elif not isinstance(oc, int) or isinstance(oc, bool) or not 0 <= oc <= papers:
             ctx.error(where + " › overclaiming_papers",
                       f"should be a whole number from 0 to the question's papers ({papers}), got {oc!r}")
+
+
+def precision_notes(ctx: Ctx, ans: dict[str, Any], where: str) -> None:
+    """Each number of an answer is read at the precision written: +- half a unit of its last decimal. Papers report
+    it at that precision; gold uses it and also keeps the exact value."""
+    from paperbuilder.facts import answer_decimals
+    for path, d in answer_decimals(ans).items():
+        v: Any = ans
+        for part in path.split("."):
+            v = v[int(part)] if isinstance(v, list) else v[part]
+        text = getattr(v, "text", None) or (f"{v:.{d}f}" if isinstance(v, float) else str(v))
+        half = 0.5 * 10.0 ** -d
+        ctx.note(f"{where} › {path.replace('.', ' › ')}",
+                 f"{text} is read as {text} ± {half:.{d + 1}f} (from {v - half:.{d + 1}f} to {v + half:.{d + 1}f}): "
+                 f"papers report it with {d} decimal{'s' if d != 1 else ''}, and gold keeps it as written plus the "
+                 "exact value; write more decimals for a tighter answer")
 
 
 def check_about(ctx: Ctx, about: dict[str, Any], where: str) -> None:

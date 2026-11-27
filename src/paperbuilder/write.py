@@ -147,13 +147,24 @@ def style_settings(settings: dict[str, Any] | None) -> dict[str, Any]:
 
 
 # ------------------------------------------------------------------ numbers
-def number_text(x: Any, *, year: bool = False) -> str:
-    """Printed form of a world number: its own decimals (a whole number prints without any), capped at six
-    significant digits against float noise (0.1 + 0.2 prints 0.3); thousands separators from 10,000 on (not for years)."""
+def number_text(x: Any, *, year: bool = False, decimals: int | None = None) -> str:
+    """Printed form of a world number: with `decimals` when given (the precision the user wrote, or the solver's
+    reporting precision; trailing zeros kept: 12.40), else its own decimals (a whole number prints without any),
+    capped at six significant digits against float noise (0.1 + 0.2 prints 0.3); thousands separators from 10,000 on
+    (not for years)."""
     v = float(x)
+    if decimals is not None:
+        return f"{v:,.{decimals}f}" if not year and abs(v) >= 10000 else f"{v:.{decimals}f}"
     d = 0 if v.is_integer() else min(decimals_of(x), report_decimals(v, sig=6))
     s = f"{v:,.{d}f}" if not year and abs(v) >= 10000 else f"{v:.{d}f}"
     return s.rstrip("0").rstrip(".") if "." in s else s   # a float's own decimals never end in 0
+
+
+def spread_decimals(spread: Any, decimals: int | None) -> int | None:
+    """A spread prints at its value's precision, or finer when it has more decimals of its own (never rounded off)."""
+    if decimals is None:
+        return None
+    return max(decimals, min(decimals_of(spread), report_decimals(float(spread), sig=6)))
 
 
 class Numbers:
@@ -282,8 +293,8 @@ def _statement(W: World, f: dict[str, Any], nums: Numbers | None, *, part: int |
         if nums is None:
             return f"{lead}, {measure}{_on(setting)}", subject, [], [], ref
         u = _unit(f["unit"])
-        s = f"{lead}, {measure}{_on(setting)}: {add('value', f['value'], number_text(f['value']))}{u}"
-        s += f" ± {add('spread', f['spread'], number_text(f['spread']))}{u}"
+        s = f"{lead}, {measure}{_on(setting)}: {add('value', f['value'], number_text(f['value'], decimals=f.get('decimals')))}{u}"
+        s += f" ± {add('spread', f['spread'], number_text(f['spread'], decimals=spread_decimals(f['spread'], f.get('decimals'))))}{u}"
         study = f["study"]
         if study not in runs_said:
             runs_said.add(study)
@@ -375,7 +386,9 @@ def claim_words(W: World, q: dict[str, Any] | None, st: dict[str, Any], add: Any
         if add is not None and st.get("pooled_change"):
             v = st["pooled_change"]["value"]
             word = "lower" if v < 0 else "higher" if v > 0 else "different"
-            s += f"; pooled over all studies, {measure} is {add('pooled_change', abs(v), number_text(abs(v)))}% {word}"
+            dec = (q or {}).get("decimals", {}).get("pooled_change.value")      # as the user wrote the answer
+            s += (f"; pooled over all studies, {measure} is "
+                  f"{add('pooled_change', abs(v), number_text(abs(v), decimals=dec))}% {word}")
         return s, subject, about.get(subj_keys[0]) if subj_keys else None
     if st.get("op") == "best":
         among = (q or {}).get("answer", {}).get("among", "approach").replace("_", " ")
@@ -418,8 +431,9 @@ def _table(W: World, tid: str, paragraph: str, rows: list[dict[str, Any]], nums:
         if vary_measure:
             cells += [W.name(r["measure"]), r["unit"]]
         runs = W.w["studies"][r["study"]]["runs"]
-        cells += [nums.add(r["id"], "value", r["value"], number_text(r["value"])),
-                  nums.add(r["id"], "spread", r["spread"], number_text(r["spread"])),
+        cells += [nums.add(r["id"], "value", r["value"], number_text(r["value"], decimals=r.get("decimals"))),
+                  nums.add(r["id"], "spread", r["spread"],
+                           number_text(r["spread"], decimals=spread_decimals(r["spread"], r.get("decimals")))),
                   nums.add(r["id"], "runs", runs, number_text(runs))]
         out_rows.append({"fact": r["id"], "cells": cells})
     return {"id": tid, "paragraph": paragraph, "caption": caption, "columns": columns, "rows": out_rows}

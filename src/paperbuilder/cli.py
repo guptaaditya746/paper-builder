@@ -10,12 +10,13 @@ from paperbuilder import lint as lint_
 def cmd_lint(path: str) -> int:
     problems = lint_.lint_file(path)
     errors = [p for p in problems if p.level == "error"]
+    warnings = [p for p in problems if p.level == "warning"]
     for p in problems:
         print(p)
     if errors:
-        print(f"\n{len(errors)} error(s), {len(problems) - len(errors)} warning(s). Fix the errors, then lint again.")
+        print(f"\n{len(errors)} error(s), {len(warnings)} warning(s). Fix the errors, then lint again.")
         return 1
-    print(f"OK: {path} passes lint" + (f" ({len(problems)} warning(s))" if problems else "") + ".")
+    print(f"OK: {path} passes lint" + (f" ({len(warnings)} warning(s))" if warnings else "") + ".")
     return 0
 
 

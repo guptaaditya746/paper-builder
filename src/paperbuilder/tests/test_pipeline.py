@@ -158,3 +158,29 @@ def test_gap_on_a_truthful_claim_and_a_gap_toward_worse_are_rejected():
     x["statement"]["pooled_change"]["value"] -= 2 * x["gap"]["pooled_change"]        # same size, worse side
     x["gap"]["pooled_change"] = -x["gap"]["pooled_change"]
     assert any("toward the worse side" in str(y) for y in plancheck.check(w, bad, data))
+
+
+def test_written_precision_reaches_papers_and_gold():
+    """A lookup written as 12.40 ± 0.60 is printed as 12.40 and 0.60; gold keeps 2 decimals and the exact value."""
+    from paperbuilder import checkstep, planmake, write
+    from paperbuilder.schema import read_yaml
+    from paperbuilder.tests.test_solve import EXAMPLE
+    text = EXAMPLE.read_text(encoding="utf-8") + """
+  - id: q4
+    text: "What p99 latency did the 2021 study report for AdaptiveCache on the read-heavy trace?"
+    about: {study: {year: 2021}, approach: AdaptiveCache, workload: read-heavy trace, measure: p99 latency}
+    answer: {op: lookup, value: 12.40, unit: ms, spread: 0.60}
+"""
+    data = read_yaml(text)
+    sol, out = solve.solve(data)
+    assert all(o.ok for o in out)
+    w = distract.add(worldstep.build(sol.to_json() | {"questions": [o.__dict__ for o in out]}, data, 1), data, 1)
+    q4 = next(q for q in w["questions"] if q["id"] == "q4")
+    assert q4["decimals"] == {"value": 2, "spread": 2} and q4["exact"]["value"] == 12.4
+    q1 = next(q for q in w["questions"] if q["id"] == "q1")
+    assert q1["decimals"] == {"pooled_change.value": 0} and abs(q1["exact"]["pooled_change"]["value"] + 18) < 0.5
+    plans = planmake.make(w, data, 1)
+    r = next(f for f in w["facts"] if f["kind"] == "result" and f["questions"] == ["q4"])
+    papers = [checkstep.fill(d, p, w) for d, p in zip(write.draft_all(plans, w, write.FakeWriter()), plans)]
+    [paper] = [p for p in papers if p["paper"] == w["studies"][r["study"]]["paper"]]
+    assert "12.40" in paper["text"] and "0.60" in paper["text"]

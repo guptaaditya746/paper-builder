@@ -42,7 +42,7 @@ def solution_from_world(world: dict[str, Any]) -> F.Solution:
     for f in world["facts"]:
         if f["kind"] == "result":
             sol.results.append(F.Result(f["id"], f["study"], dict(f["about"]), f["measure"], f["value"], f["spread"],
-                                        f["unit"], f.get("without"), list(f["questions"])))
+                                        f["unit"], f.get("without"), list(f["questions"]), f.get("decimals")))
     return sol
 
 

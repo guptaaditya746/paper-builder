@@ -61,6 +61,7 @@ class Result:
     unit: str
     without: str | None = None         # component left out (ablation)
     questions: list[str] = field(default_factory=list)
+    decimals: int | None = None        # decimals papers print value and spread with (None: the value's own)
 
 
 @dataclass
@@ -91,8 +92,9 @@ class Solution:
 
 # ------------------------------------------------------------------ numbers
 def decimals_of(x: Any) -> int:
-    """Decimals a number was written with: -18 -> 0, -18.5 -> 1."""
-    e = Decimal(str(x)).as_tuple().exponent
+    """Decimals a number was written with: -18 -> 0, -18.5 -> 1, and 18.50 -> 2 when it comes from the input file
+    (schema.Written keeps the text) or is given as the string "18.50"."""
+    e = Decimal(getattr(x, "text", None) or str(x)).as_tuple().exponent
     return max(0, -e) if isinstance(e, int) else 0
 
 
@@ -101,6 +103,24 @@ def report_decimals(x: float, sig: int = 3) -> int:
     if x == 0:
         return 0
     return max(0, sig - 1 - math.floor(math.log10(abs(x))))
+
+
+def answer_decimals(answer: dict[str, Any]) -> dict[str, int]:
+    """The precision of each number in a given answer, as written: {"pooled_change.value": 0, "values.1.value": 2}.
+    Papers report these numbers at this precision and gold uses it; gold also keeps the exact value."""
+    out: dict[str, int] = {}
+
+    def walk(x: Any, path: str) -> None:
+        if isinstance(x, dict):
+            for k, v in x.items():
+                walk(v, f"{path}.{k}" if path else str(k))
+        elif isinstance(x, list):
+            for i, v in enumerate(x):
+                walk(v, f"{path}.{i}")
+        elif isinstance(x, (int, float)) and not isinstance(x, bool):
+            out[path] = decimals_of(x)
+    walk({k: v for k, v in answer.items() if k not in ("op", "studies", "n", "from", "to")}, "")
+    return out
 
 
 def rounded(x: float, d: int) -> float:
