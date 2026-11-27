@@ -1,4 +1,4 @@
-"""Command line: paperbuilder lint | estimate | build | reverify | variant | report | export."""
+"""Command line: paperbuilder lint | estimate | build | reverify | variant | report | export | realism."""
 from __future__ import annotations
 
 import argparse
@@ -132,6 +132,16 @@ def cmd_export(run_dir: str, to: str, out: str, domain: str | None = None) -> in
     return 0
 
 
+def cmd_realism(sample: str, papers: str, out: str | None = None) -> int:
+    from pathlib import Path
+
+    from paperbuilder import realsample
+    j, m = realsample.run_compare(Path(sample), Path(papers), Path(out) if out else None)
+    print(m.read_text(encoding="utf-8"))
+    print(f"-> {m} and {j}")
+    return 0
+
+
 def later(name: str, phase: int):
     def run(path: str) -> int:
         code = cmd_lint(path)
@@ -149,6 +159,7 @@ COMMANDS = {
     "reverify": ("verify a finished build again, without writing anything new", cmd_reverify),
     "variant": ("change one result of a finished build; rewrite and check only what it touches", cmd_variant),
     "report": ("write report.html for a finished build", later("report", 6)),
+    "realism": ("compare a build's papers with real CS papers per subfield (text statistics)", cmd_realism),
 }
 
 
@@ -158,6 +169,11 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="command", required=True)
     for name, (help_, _) in COMMANDS.items():
         sp = sub.add_parser(name, help=help_)
+        if name == "realism":
+            sp.add_argument("--sample", required=True, help="real-paper manifest, e.g. data/realism/manifest-cs.json")
+            sp.add_argument("--papers", required=True, help="a build's papers folder (*.md), e.g. runs/<build>/papers")
+            sp.add_argument("--out", default=None, help="output folder (default <papers>/../realism)")
+            continue
         sp.add_argument("input", help="the input file, e.g. examples/caching-demo.yaml")
         if name in ("estimate", "build", "reverify", "variant"):
             sp.add_argument("--config", default="config.yaml", help="model roles (see config.example.yaml)")
@@ -176,6 +192,8 @@ def main(argv: list[str] | None = None) -> int:
         return cmd_variant(a.input, a.config, a.base, a.out, a.change)
     if a.command == "export":
         return cmd_export(a.run_dir, a.to, a.out, a.domain)
+    if a.command == "realism":
+        return cmd_realism(a.sample, a.papers, a.out)
     if a.command in ("estimate", "build", "reverify"):
         return COMMANDS[a.command][1](a.input, a.config, a.out)
     return COMMANDS[a.command][1](a.input)
