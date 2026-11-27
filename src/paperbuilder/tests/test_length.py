@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from paperbuilder import build, fill, lengths, lint, plancheck
+from paperbuilder import build, lengths, lint, plancheck, write
 from paperbuilder.schema import read_yaml
 
 EXAMPLE = Path(__file__).resolve().parents[3] / "examples" / "caching-demo.yaml"
@@ -38,23 +38,33 @@ def test_pages_of_takes_the_largest_question_override():
     data = read_yaml(EXAMPLE.read_text(encoding="utf-8"))
     data["questions"][2]["pages"] = 9
     world = {"papers": {"P1": {"questions": ["q1", "q3"]}, "P2": {"questions": ["q1"]}}}
-    assert fill.pages_of(world, data, "P1") == 9 and fill.pages_of(world, data, "P2") == 6
+    assert lengths.pages_of(world, data, "P1") == 9 and lengths.pages_of(world, data, "P2") == 6
 
 
-def test_six_pages_fill_the_plan_mostly_with_facts_and_keep_the_answers(six):
+def test_six_pages_give_each_section_its_budget_with_the_planted_facts_kept(six):
     data, st = six
     world, plans = st["world"], st["plans"]
     assert not [p for p in plancheck.check(world, plans, data) if p.level == "error"]
+    natural = build.plans_for({**copy.deepcopy(data), "defaults": {k: v for k, v in data["defaults"].items()
+                                                                     if k != "pages"}})
+    placed = lambda ps: sorted((p["paper"], x["fact"], x.get("part")) for p in ps for s in p["sections"]  # noqa: E731
+                               for g in s["paragraphs"] for x in g["placements"])
+    assert placed(plans) == placed(natural["plans"])            # no extra planned content
+    assert len(world["facts"]) == len(natural["world"]["facts"])
     for plan in plans:
         paras = [g for s in plan["sections"] for g in s["paragraphs"]]
-        assert all(g.get("words") for g in paras)
-        rows = sum(1 for g in paras for pl in g["placements"] if pl["form"] == "table")
-        words = sum(g["words"] for g in paras) + 12 * rows            # a table row takes about a line
-        free = sum(g["words"] for g in paras if not g["placements"])
-        assert words >= 3000 and free / words < 0.3, (plan["paper"], words, free)
-    assert any(s["name"] == "discussion" for p in plans for s in p["sections"])
-    added = [f for f in world["facts"] if f["role"] == "background" and f["kind"] in ("comparison", "citation")]
-    assert len(added) > 100
+        rows = sum(1 for g in paras for x in g["placements"] if x["form"] == "table")
+        body = sum(g["words"] for s in plan["sections"] if s["name"] != "abstract" for g in s["paragraphs"]) + 12 * rows
+        assert abs(body - 6 * 750) < 400, (plan["paper"], body)
+
+
+def test_free_paragraphs_get_the_free_prose_rule_and_the_papers_names(six):
+    _, st = six
+    plan = st["plans"][0]
+    reqs, _, _ = write.requests(plan, st["world"])
+    free = [r for r in reqs if not (r.facts or r.claims or r.tables) and r.section == "method"]
+    assert free and all(r.style["words"] > 0 and r.style["names"] for r in free)
+    assert any("how the paper's approach works" in rule for rule in free[0].rules)
 
 
 def test_without_pages_nothing_is_added():

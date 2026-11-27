@@ -122,3 +122,11 @@ def paragraph_words(section: str, t: dict[str, Any] | None = None) -> int:
     t = t or targets()
     sec = {"ablation": "results"}.get(section, section)
     return int(t["sections"].get(sec, {}).get("paragraph_words") or 75)
+
+
+def pages_of(world: dict[str, Any], data: dict[str, Any], pid: str) -> float | None:
+    """A paper's length in pages: the largest `pages` of the questions it serves, else defaults.pages (None: natural
+    length, no word budget)."""
+    per_q = {str(q.get("id")): q.get("pages") for q in data.get("questions", []) if isinstance(q, dict)}
+    asked = [per_q[q] for q in world["papers"][pid].get("questions", []) if per_q.get(q)]
+    return max(asked) if asked else (data.get("defaults") or {}).get("pages")

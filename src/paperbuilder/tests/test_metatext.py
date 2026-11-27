@@ -10,7 +10,9 @@ EXAMPLE = Path(__file__).resolve().parents[3] / "examples" / "caching-demo.yaml"
 
 
 def _setup():
-    st = build.plans_for(read_yaml(EXAMPLE.read_text(encoding="utf-8")))
+    data = read_yaml(EXAMPLE.read_text(encoding="utf-8"))
+    data["defaults"].pop("pages", None)              # natural length: free paragraphs get NO_FACTS_RULE
+    st = build.plans_for(data)
     return st["world"], st["plans"]
 
 

@@ -58,9 +58,27 @@ NO_FACTS_RULE = (
     "workload, dataset, hardware or measure, give no results, numbers or comparisons, and never mention the input, "
     "the facts list, these rules or what you can or cannot write.")
 
-LENGTH_RULE = ("Write about `style.words` words in total. Reach that length with connecting text that explains how the "
-               "facts relate and why they matter to the section; never add results, numbers, comparisons or facts "
-               "that are not in the request.")
+LENGTH_RULE = "Write about `style.words` words in total."
+
+# a paragraph with no facts when the paper has a length (docs/length.md): the section's own prose, written freely
+FREE_RULE = (
+    "This paragraph has no facts, claims or tables: write the section's own prose in the voice of the paper, about "
+    "`style.words` words. {hint} You may name the entities in `style.names`. Give no numbers or digits, no measured "
+    "results, no comparison of how well one entity does against another, and nothing the study found; never mention "
+    "the input, the facts list, these rules or what you can or cannot write.")
+SECTION_HINT = {
+    "introduction": "Motivate the problem: why it matters, what is hard about it, and what this paper sets out to do.",
+    "related_work": "Describe the lines of earlier work and how this paper's approach differs in its idea; you may "
+                    "point to works in `citations` without saying what they found.",
+    "method": "Describe how the paper's approach works: its idea, its parts, the design choices and why they are made.",
+    "experimental_setup": "Describe how the evaluation is organised and why it is set up this way.",
+    "results": "Guide the reader through what the results section looks at and how to read it.",
+    "ablation": "Explain why each part of the approach is examined on its own.",
+    "discussion": "Discuss what kind of evidence the study gives, when the approach is likely to suit a system, and "
+                  "the open questions, without stating any result.",
+    "limitations": "Say what the study does not cover.",
+    "conclusion": "Close the paper: restate its aim and point to future work, without stating any result.",
+}
 
 SECTION_WORDS = {s: s.replace("_", " ") for s in SECTION_ORDER}
 
@@ -466,6 +484,20 @@ def plan_sha256(plan: dict[str, Any]) -> str:
     return hashlib.sha256(json.dumps(plan, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
 
 
+def _own_names(world: dict[str, Any], pid: str) -> list[str]:
+    """Names of the entities the paper's own results name (and parts of its approaches): what free prose may name."""
+    sids = set(world["papers"][pid]["studies"])
+    ids: list[str] = []
+    for f in world["facts"]:
+        if f["kind"] == "result" and f["study"] in sids:
+            ids += [str(v) for v in f["about"].values()] + [str(f["measure"])] + ([str(f["without"])] if f.get(
+                "without") else [])
+    ids = list(dict.fromkeys(ids))
+    ids += [e for e, x in world["entities"].items() if x["kind"] == "component"
+            and x.get("fields", {}).get("part_of") in ids and e not in ids]
+    return [world["entities"][e]["name"] for e in ids if e in world["entities"]]
+
+
 def requests(plan: dict[str, Any], world: dict[str, Any], settings: dict[str, Any] | None = None
              ) -> tuple[list[ParagraphRequest], dict[str, dict[str, Any]], list[dict[str, Any]]]:
     """The paragraph requests of one plan, with the numbers table and the tables code made for them."""
@@ -480,6 +512,7 @@ def requests(plan: dict[str, Any], world: dict[str, Any], settings: dict[str, An
                  for p in paper["cites"]]
     nums = Numbers()
     runs_said: set[str] = set()
+    own_names = _own_names(world, plan["paper"])
 
     # where each part of a distributed fact sits, and which placement of a fact carries its numbers
     part_section: dict[tuple[str, int], str] = {}
@@ -547,11 +580,18 @@ def requests(plan: dict[str, Any], world: dict[str, Any], settings: dict[str, An
             if earlier:
                 before += "; earlier in this section: " + ", ".join(earlier)
             position = f"paragraph {i + 1} of {len(paras)} in the {SECTION_WORDS[sec['name']]} section{before}"
-            rules = [*RULES] + ([NO_FACTS_RULE] if not (items or claims or para_tables) else [])
+            empty = not (items or claims or para_tables)
+            rules = [*RULES]
             p_style = style
             if para.get("words"):                    # a length target (docs/length.md); absent: as before
                 p_style = {**style, "words": int(para["words"])}
-                rules.append(LENGTH_RULE)
+                if empty:
+                    p_style["names"] = own_names
+                    rules.append(FREE_RULE.replace("{hint}", SECTION_HINT.get(sec["name"], "")))
+                else:
+                    rules.append(LENGTH_RULE)
+            elif empty:
+                rules.append(NO_FACTS_RULE)
             extra = {"rules": rules} if rules != list(RULES) else {}
             out.append(ParagraphRequest(paper=plan["paper"], title=paper["title"], section=sec["name"],
                                         paragraph=para["id"], position=position, facts=items, claims=claims,

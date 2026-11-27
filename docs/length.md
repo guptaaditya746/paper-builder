@@ -21,39 +21,21 @@ The real abstract has a median of 196 words, and the median body length is 6,165
 
 Pages become words at `words_per_page` (default 750). This number is an assumption, not a measurement, because the real texts carry no page count. You can change it in `defaults`.
 
-## How the budget is filled
-
-Step `fill` runs after the distractors. It adds true background facts to each paper until its fillable sections have enough of them:
-
-- **Results:** rows in the paper's study that no question uses. A paper gets at most 64 rows, shown as tables of up to 8 rows.
-- **Discussion:** comparisons of two of the paper's own results, made by code. A paper gets at most 32.
-- **Related work:** citations of results from papers of the same or an earlier year, with a neutral stance. A paper gets at most 40.
-- **Experimental setup and method:** field values of the entities the paper's results name.
-
-Every new fact goes through the distractor step's guard. Every answer is recomputed after each new fact, and the fact is dropped if any answer would change.
-
-Our world cannot fill the real method share (about half a paper), so that share moves:
-
-| Goes to | Share of the method budget |
-|---|---|
-| Discussion | 35% |
-| Results | 30% |
-| Related work | 25% |
-| Setup | 10% |
-
 ## How the plan uses it
 
-- Every paragraph gets a word target (`words` in the plan).
-  - A paragraph with facts: about 24 words per fact plus about 20 connecting words.
-  - A table paragraph: 45 words.
-  - A paragraph without facts: the section's real median paragraph length.
-- Paragraphs hold 2 or 3 facts, set from the real paragraph length of the section.
-- The introduction, method and conclusion get free paragraphs (at most 3, 2 and 1) until they reach their share of the budget.
-- The writer sees the target as `style.words`, with one extra rule: reach the length with connecting text, never with new facts.
+The planted facts stay exactly as at natural length: same facts, levels, paragraphs and markers. Nothing else is planned.
+
+- **Section budgets:** each section of the paper gets its real share of pages x words_per_page.
+  - Shares of sections the paper lacks are spread over the ones it has.
+  - The ablation takes a quarter of the results budget.
+  - A table row counts as 12 words.
+- **Free paragraphs:** paragraphs without facts are added until each section reaches its budget, spread between the paragraphs with facts. Each one is about the section's real median paragraph length.
+- **Word targets:** every paragraph gets a word target (`words` in the plan). A paragraph with facts gets at least 24 words per fact plus 20.
+- **How the writer fills them:** the writer writes the free paragraphs freely: motivation, how the approach works, discussion. It may name the paper's own entities (`style.names`). It must not give numbers, results, comparisons or findings.
+- **Checking:** the blind reader still lists every unplanned statement (additions). There is no target on them; the report counts them.
 
 For the caching demo at 6 pages:
 
-- **Length:** a plan has about 3,900 words, counting 12 words per table row. That is about 5.2 pages at 750 words per page.
-- **Content:** about 60% of the words are inside planned facts, and paragraphs without facts are under 30%.
-- **The gap to 6 pages** is the method section, which has no facts to state beyond entity fields.
-- **The earliest paper (P1)** has no related work, because it can cite only papers of its own year or earlier.
+- **Length:** a paper has about 4,700 planned words, so about 6 pages.
+- **Facts:** about 5% of the words are inside planted facts. The rest is free prose, most of it in the method section (about 2,400 words).
+- **Papers without a study (P7, P9):** their budget goes to the introduction and related work.

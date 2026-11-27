@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from paperbuilder import facts as F
-from paperbuilder import fill, formats, lengths, lint, ops, plancheck
+from paperbuilder import formats, lengths, lint, ops, plancheck
 from paperbuilder.schema import read_yaml
 from paperbuilder.solve import SolveCtx
 
@@ -99,7 +99,7 @@ class _Maker:
         self.level: dict[str, str] = {}
         self.claims: dict[str, list[dict[str, Any]]] = defaultdict(list)   # paper -> claims (no ids yet)
         self.overclaimers: dict[str, set[str]] = defaultdict(set)          # question -> papers
-        self.pages = {pid: fill.pages_of(world, data, pid) for pid in world["papers"]}
+        self.pages = {pid: lengths.pages_of(world, data, pid) for pid in world["papers"]}
         self.lt = lengths.targets() if any(self.pages.values()) else None
 
     def rng(self, *tag: Any) -> random.Random:
@@ -182,8 +182,7 @@ class _Maker:
             elif kind == "comparison":
                 r0 = self.facts[f["results"][0]]
                 self.home[fid] = self.w["studies"][r0["study"]]["paper"]
-                self.section[fid] = ("discussion" if f["role"] == "background" and self.pages.get(self.home[fid])
-                                     else "ablation" if r0["id"] in abl else "results")
+                self.section[fid] = "ablation" if r0["id"] in abl else "results"
             elif kind == "citation":
                 self.home[fid] = f["paper"]
                 intro = f["role"] != "evidence" and cite_rng.random() < INTRO_CITE_SHARE
@@ -198,46 +197,47 @@ class _Maker:
                 ent = str(f["entity"])
                 cands = sorted(users.get(ent) or self.w["papers"], key=self._pkey)
                 low = min(load[p] for p in cands)
-                p = f.get("paper") or self.rng("setup", fid).choice([c for c in cands if load[c] == low])
+                p = self.rng("setup", fid).choice([c for c in cands if load[c] == low])
                 load[p] += 1
                 self.home[fid] = p
                 kind_of = self.w["entities"].get(ent, {}).get("kind")
                 self.section[fid] = "method" if kind_of in subject else "experimental_setup"
 
     # ------------------------------------------------------------------------------------------ length
-    def _size(self, pid: str, sec: str) -> int:
-        """Sentence placements per paragraph: MAX_SENTENCES, or from the real paragraph length of the section."""
-        if not self.pages.get(pid):
-            return MAX_SENTENCES
-        return max(2, min(MAX_SENTENCES, round(lengths.paragraph_words(sec, self.lt) / 28)))
+    def _budgets(self, pid: str, names: list[str]) -> dict[str, int]:
+        """Words per section of this paper: the real-paper budget (lengths.budget) for the sections it has, scaled
+        so the body still adds up to pages x words_per_page; the ablation takes a quarter of the results budget."""
+        b = lengths.budget(self.pages[pid], self.lt, (self.data.get("defaults") or {}).get("words_per_page"))
+        if "ablation" in names:
+            b["ablation"] = round(b["results"] / 4)
+            b["results"] -= b["ablation"]
+        body = [s for s in names if s != "abstract"]
+        total = sum(v for k, v in b.items() if k != "abstract")
+        have = sum(b[s] for s in body) or 1
+        out = {s: round(b[s] * total / have) for s in body}
+        out["abstract"] = b["abstract"]
+        return out
 
-    def _words(self, sec: str, pls: list[Any]) -> int:
-        """A paragraph's target length: about 24 words per stated fact plus connecting text; a table paragraph only
-        introduces its table; a paragraph without facts takes the section's real median paragraph length."""
+    def _layout(self, sec: str, paras: list[list[dict[str, Any]]], claims: int, goal: int
+                ) -> list[tuple[list[dict[str, Any]], int]]:
+        """(placements, word target) per paragraph. Paragraphs with planted facts keep their facts; free paragraphs
+        (no facts: the writer writes the section's prose) are added until the section reaches its word budget,
+        spread between the fact paragraphs. A table row counts as 12 words of the budget."""
         if sec == "abstract":
-            return int(self.lt["sections"]["abstract"]["words_median"])
-        if pls and all(p is not None and p.get("form") == "table" for p in pls):
-            return 45
-        n = sum(1 for p in pls if p is None or p.get("form") != "table")
-        return max(lengths.paragraph_words(sec, self.lt) if not n else 0, 24 * n + 20) if n else \
-            lengths.paragraph_words(sec, self.lt)
+            return [(paras[0] if paras else [], goal)]
+        facts = [p for p in paras if p]
+        pw = lengths.paragraph_words(sec, self.lt)
 
-    FREE_MAX = {"introduction": 3, "method": 2, "conclusion": 1}
-
-    def _free(self, pid: str, sec: str, paras: list[list[dict[str, Any]]], claims: int) -> list[list[dict[str, Any]]]:
-        """Connecting-text paragraphs (no facts) added at the start of the introduction, method and conclusion
-        until the section reaches its share of the page budget, at most FREE_MAX of them."""
-        if not self.pages.get(pid) or sec not in self.FREE_MAX:
-            return paras
-        goal = lengths.budget(self.pages[pid], self.lt, self.data.get("defaults", {}).get("words_per_page"))[sec]
-        filled = [p for p in paras if p]
-        have = sum(self._words(sec, p) for p in filled) + 24 * claims
-        k = 0
-        while have < goal and k < self.FREE_MAX[sec]:
-            k += 1
-            have += lengths.paragraph_words(sec, self.lt)
-        k = max(k, 0 if filled else 1)              # a section keeps at least one paragraph
-        return [[] for _ in range(k)] + filled
+        def least(pls):
+            n = sum(1 for x in pls if x["form"] != "table")
+            return 24 * n + 20 if n else 45
+        rows = sum(1 for p in facts for x in p if x["form"] == "table")
+        room = goal - 12 * rows
+        k_free = max(0 if facts else 1, round((room - sum(least(p) for p in facts) - 24 * claims) / pw))
+        n = len(facts) + k_free
+        each = max(1, round(room / n))
+        at = {math.floor((j + 0.5) * n / len(facts)): p for j, p in enumerate(facts)} if facts else {}
+        return [(at[i], max(least(at[i]), each)) if i in at else ([], max(pw // 2, each)) for i in range(n)]
 
     def _pkey(self, pid: str) -> tuple[int, str]:
         return (int(pid[1:]) if pid[1:].isdigit() else 0, pid)
@@ -514,24 +514,26 @@ class _Maker:
                     for row in table_rows[(s2, st2, k)]:
                         row["table"] = f"T{tcount}"
                     block.append(table_rows[(s2, st2, k)])
-            block += _chunks(by_study.get((sec, st), []), self._size(pid, sec))
+            block += _chunks(by_study.get((sec, st), []), MAX_SENTENCES)
             blocks[sec].append(block)
         for sec, pls in loose.items():
             if sec in ("introduction", "related_work"):
                 rng.shuffle(pls)
-            blocks[sec].insert(0, _chunks(pls, self._size(pid, sec)))      # setup text before the study blocks
+            blocks[sec].insert(0, _chunks(pls, MAX_SENTENCES))      # setup text before the study blocks
 
         if blocks.get("ablation") and not blocks.get("results"):     # an ablation-only paper: its results section
             blocks["results"] = blocks.pop("ablation")
         has_study = bool(paper["studies"])
         names = ["abstract", "introduction"]
-        if blocks.get("related_work"):
+        if blocks.get("related_work") or (self.pages.get(pid) and paper.get("cites")):
             names.append("related_work")
         if has_study or blocks.get("method"):
             names.append("method")
         if has_study or blocks.get("experimental_setup"):
             names.append("experimental_setup")
-        names += [s for s in ("results", "ablation", "discussion") if blocks.get(s)]
+        names += [s for s in ("results", "ablation") if blocks.get(s)]
+        if self.pages.get(pid) and has_study:
+            names.append("discussion")
         if has_study and rng.random() < LIMITATIONS_SHARE:
             names.append("limitations")
         names.append("conclusion")
@@ -541,16 +543,15 @@ class _Maker:
         for c in self.claims.get(pid, []):
             for s in c["sections"]:
                 n_claims[s] += 1
+        goals = self._budgets(pid, names) if self.pages.get(pid) else {}
         for name in names:
             paras = [pls for block in blocks.get(name, []) for pls in block] or [[]]
-            paras = self._free(pid, name, paras, n_claims[name])
-            gs = [{"id": f"{PREFIX[name]}-{i + 1}", "placements": pls} for i, pls in enumerate(paras)]
-            if self.pages.get(pid):
-                for g in gs:
-                    g["words"] = self._words(name, g["placements"])
-                if name in ("abstract", "conclusion") and n_claims[name]:
-                    g = gs[0] if name == "abstract" else gs[-1]
-                    g["words"] = max(g["words"], self._words(name, [None] * n_claims[name]))
+            if goals:
+                laid = self._layout(name, paras, n_claims[name], goals[name])
+                gs = [{"id": f"{PREFIX[name]}-{i + 1}", "placements": pls, "words": w}
+                      for i, (pls, w) in enumerate(laid)]
+            else:
+                gs = [{"id": f"{PREFIX[name]}-{i + 1}", "placements": pls} for i, pls in enumerate(paras)]
             first[name] = gs[0]["id"] if name != "conclusion" else gs[-1]["id"]   # claims: abstract, last words
             sections.append({"name": name, "paragraphs": gs})
         claims = [{"id": f"C{i + 1}", "question": c["question"], "statement": c["statement"],
