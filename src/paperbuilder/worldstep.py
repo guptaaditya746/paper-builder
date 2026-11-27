@@ -167,6 +167,29 @@ class Naming:
         raise ValueError(f"could not find a free name for {eid} after {NAME_TRIES} tries")
 
 
+def entity_namer(world: dict[str, Any], data: dict[str, Any], seed: int, purpose: str):
+    """Naming for entities a later step adds to a finished world (e.g. distractors): the same pools, patterns and
+    clash rules as the world step, with every name and alias already in the world (and the input) taken.
+    Returns invent(eid, kind, fields) -> (name, aliases); each call takes its names."""
+    base = data["schema"].get("base") if isinstance(data["schema"], dict) else data["schema"]
+    pools = load_pools(base)
+    reg = Registry()
+    given: set[str] = set()
+    for eid, e in world["entities"].items():
+        for n in [e["name"], *e["aliases"]]:
+            reg.take(n, eid)
+            given.add(n)
+    _, ctx = lint.check(data)
+    for k, named in (ctx.schema.entities if ctx.schema else {}).items():
+        for n in named:
+            if reg.free(n):
+                reg.take(n, f"input:{n}")
+            given.add(n)
+    dataset = str(data["dataset"])
+    namer = Namer(seed, SimpleNamespace(name=f"world:{dataset}:{purpose}", raw={"names": sorted(given), "pools": pools}))
+    return Naming(pools, namer, random.Random(f"{seed}:{dataset}:{purpose}"), reg).invent
+
+
 # ------------------------------------------------------------------ fields
 def invent_value(f: Field, pool: list[Any] | None, avoid: set[str], rng: random.Random,
                  years: tuple[int, int]) -> Any:

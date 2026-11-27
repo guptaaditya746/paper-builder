@@ -93,6 +93,19 @@ def log_uniform(rng: random.Random, lo: float, hi: float) -> float:
 
 
 # ------------------------------------------------------------------ driver
+def study_year_from_paper(q: dict[str, Any]) -> dict[str, Any]:
+    """A study's year is its paper's year (by definition; lint rejects inputs that set them differently). The
+    solvers read the year from about.study, so a year given only as about.paper.year is copied there."""
+    about = q.get("about") or {}
+    paper = about.get("paper")
+    if not isinstance(paper, dict) or "year" not in paper:
+        return q
+    study = dict(about.get("study") or {}) if isinstance(about.get("study"), dict) else {}
+    if "year" in study:
+        return q
+    return q | {"about": about | {"study": study | {"year": paper["year"]}}}
+
+
 def solve(data: dict[str, Any]) -> tuple[Solution, list[Outcome]]:
     problems, ctx = lint.check(data)
     errors = [p for p in problems if p.level == "error"]
@@ -103,7 +116,7 @@ def solve(data: dict[str, Any]) -> tuple[Solution, list[Outcome]]:
     for q in data["questions"]:
         op = ops.registry()[q["answer"]["op"]]
         try:
-            op.solve(sc, q)
+            op.solve(sc, study_year_from_paper(q))
             out.append(Outcome(q["id"], op.name, True, "solved"))
         except Impossible as e:
             out.append(Outcome(q["id"], op.name, False, str(e)))

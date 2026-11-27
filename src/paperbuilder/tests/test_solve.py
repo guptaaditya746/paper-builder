@@ -165,3 +165,17 @@ def test_input_that_fails_lint_is_not_solved():
     d["questions"][0]["answer"]["op"] = "bestt"
     with pytest.raises(F.Impossible, match="does not pass lint"):
         solve.solve(d)
+
+
+def test_paper_year_is_the_study_year():
+    """A year given as about.paper.year is the study's year, in the solution and in the world."""
+    from paperbuilder import worldstep
+    q = {"id": "q4", "text": "t", "about": {"paper": {"year": 2022}, "approach": "AdaptiveCache",
+                                            "workload": "read-heavy trace", "measure": "p99 latency"},
+         "answer": {"op": "lookup", "value": 12.4, "unit": "ms"}}
+    d = with_questions(q)
+    sol, out = ok(d)
+    [r] = sol.results
+    assert sol.studies[r.study].year == 2022
+    w = worldstep.build(sol.to_json() | {"questions": [o.__dict__ for o in out]}, d, 7)
+    assert w["papers"][w["studies"][r.study]["paper"]]["year"] == 2022

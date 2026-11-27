@@ -88,6 +88,9 @@ BAD = [
      "entities › measure › tail latency", "a measure needs better"),
     ("dataset-wide setting in a question", _set(("q2", "years"), [2015, 2020]), "q2", "move it to defaults › years"),
     ("duplicate id", _set(("q2", "id"), "q1"), "questions › q1", 'the id "q1" is used twice'),
+    ("study and paper years differ", _set(("q3", "about"), {"study": {"year": 2019}, "paper": {"year": 2020},
+                                                            "measure": "energy per request"}),
+     "q3 › about", "study year 2019 and paper year 2020 cannot both hold"),
 ]
 
 

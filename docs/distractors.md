@@ -63,8 +63,8 @@ Background facts are:
   numbering, with the paper's year. Papers are tried in this order: the question's papers that hold no study for that
   question, then the others; within each group, the one with the fewest added facts first.
 - Entities: an entity already in the world first, then one named in the input or its base schema (added with
-  `aliases: []`). Only when a kind has no other entity is one invented: id `new:<kind>:c<n>`, name `<Kind> <Letter>`
-  (e.g. `Workload B`), the first that clashes with no name or alias. The world step owns real naming.
+  `aliases: []`). Only when a kind has no other entity is one invented: id `new:<kind>:c<n>`, named by the world
+  step's naming code (same name pools, aliases and clash rules as every other entity).
 - New facts get ids `F<n>`, continuing the numbering.
 - Same input and seed give the same world; another seed gives other choices.
 

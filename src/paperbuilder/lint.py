@@ -536,6 +536,10 @@ def check_about(ctx: Ctx, about: dict[str, Any], where: str) -> None:
     """Each key is a kind (or `without`); each value is a name, field values, or {all: [...]} / {any: [...]}."""
     if not about:
         ctx.error(where, "about is empty", "name at least one thing the question is about")
+    sy, py = (about.get(k).get("year") if isinstance(about.get(k), dict) else None for k in ("study", "paper"))
+    if sy is not None and py is not None and str(sy) != str(py):
+        ctx.error(where, f"a study's year is the year of the paper that reports it, so study year {sy} and paper "
+                  f"year {py} cannot both hold", f"give the year once, e.g. study: {{year: {sy}}}")
     for k, v in about.items():
         w = f"{where} › {k}"
         if k == WITHOUT:

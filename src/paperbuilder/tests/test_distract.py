@@ -197,12 +197,17 @@ def test_distractors_prefer_the_questions_papers_without_a_study_for_it():
     assert OUT["studies"][q3[0]["study"]]["paper"] in {"P9", "P10"}
 
 
-def test_invented_names_do_not_clash():
-    w = copy.deepcopy(WORLD)
-    w["entities"]["Workload B"] = {"id": "Workload B", "kind": "workload", "name": "Workload B", "aliases": ["WB"],
-                                   "fields": {}, "new": False}
-    e = distract.Builder(w, DATA, 1).invent("workload")
-    assert e["name"] == "Workload C" and e["aliases"] == [] and e["id"].startswith("new:workload:c")
+def test_invented_names_come_from_the_world_naming_and_do_not_clash():
+    from paperbuilder.worldstep import name_key
+    b = distract.Builder(copy.deepcopy(WORLD), DATA, 1)
+    made = [b.invent("workload") for _ in range(5)]
+    for e in made:
+        b.w["entities"][e["id"]] = e
+    taken = [name_key(n) for e in WORLD["entities"].values() for n in [e["name"], *e["aliases"]]]
+    new = [name_key(n) for e in made for n in [e["name"], *e["aliases"]]]
+    assert len(set(new)) == len(new) and not set(new) & set(taken)
+    assert all(e["id"].startswith("new:workload:c") for e in made)
+    assert not any(re.fullmatch(r"Workload [A-Z]\d*", e["name"]) for e in made)     # not the old stopgap names
 
 
 def test_invents_an_entity_when_no_other_exists():
@@ -225,7 +230,7 @@ def test_invents_an_entity_when_no_other_exists():
     kinds = {f["differs_in"][0] for f in by_role(out, "distractor")}
     assert {"workload", "condition"} <= kinds
     invented = [e for e in out["entities"].values() if re.fullmatch(r"new:\w+:c\d+", e["id"])]
-    assert invented and all(e["aliases"] == [] for e in invented)
+    assert invented and all(e["name"] and isinstance(e["aliases"], list) for e in invented)
     assert formats.recheck(out, data) == {}
 
 

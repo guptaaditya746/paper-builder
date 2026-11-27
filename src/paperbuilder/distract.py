@@ -41,8 +41,8 @@ ties in seeded order. A paper gets at most one such study; a new one is S<n> con
 paper's year and 3, 5 or 10 runs.
 
 Entities: an entity already in the world is used first, then one named in the input (or its base schema), added with
-aliases []. Only when a kind has no other entity is one invented: id new:<kind>:c<n>, name "<Kind> <Letter>" (e.g.
-"Workload B"), the first letter whose name clashes with no name or alias in the world. New facts get ids F<n>.
+aliases []. Only when a kind has no other entity is one invented: id new:<kind>:c<n>, named by the world step's
+naming code (worldstep.entity_namer: same pools and clash rules). New facts get ids F<n>.
 """
 from __future__ import annotations
 
@@ -147,6 +147,7 @@ def uses(sol: F.Solution, r: F.Result, q: dict[str, Any], mk: str) -> bool:
 class Builder:
     def __init__(self, w: dict[str, Any], data: dict[str, Any], seed: int) -> None:
         self.w, self.data, self.seed = w, data, seed
+        self._namer = None               # the world step's naming, made on first use
         _, self.ctx = lint.check(data)
         self.mk = self.ctx.measure_kind
         self.sc = SolveCtx(self.ctx, int(data["seed"]))
@@ -304,15 +305,14 @@ class Builder:
         return out + [n for n in self.ctx.names(kind) if n not in out]
 
     def invent(self, kind: str) -> dict[str, Any]:
-        """A new entity with a simple, non-clashing name '<Kind> <Letter>'."""
-        taken = {s.lower() for e in self.w["entities"].values() for s in [e["name"], *e["aliases"]]}
+        """A new entity named by the world step's naming code (same pools and clash rules as every other name)."""
+        if self._namer is None:
+            from paperbuilder import worldstep
+            self._namer = worldstep.entity_namer(self.w, self.data, self.seed, "distract")
         n = sum(1 for e in self.w["entities"] if e.startswith(f"new:{kind}:c")) + 1
-        for i in range(1, 26 * 26):
-            letter = chr(65 + i % 26) + (str(i // 26 + 1) if i >= 26 else "")
-            name = f"{kind.capitalize()} {letter}"
-            if name.lower() not in taken and not any(name.lower() in t or t in name.lower() for t in taken if t):
-                return {"id": f"new:{kind}:c{n}", "kind": kind, "name": name, "aliases": [], "fields": {}, "new": True}
-        raise RuntimeError(f"no free name for a new {kind}")
+        eid = f"new:{kind}:c{n}"
+        name, aliases = self._namer(eid, kind, {})
+        return {"id": eid, "kind": kind, "name": name, "aliases": aliases, "fields": {}, "new": True}
 
     def number(self, rng: random.Random, measure: str, near: float | None = None) -> tuple[float, float]:
         """(value, spread) inside the measure's range: near a base value, or anywhere in the middle of the range."""
