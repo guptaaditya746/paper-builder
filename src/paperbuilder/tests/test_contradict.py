@@ -318,3 +318,14 @@ def test_loosely_worded_measure_and_field_are_still_judged():
     res = run(p, rc)
     f = [f for f in res["findings"] if f["claims"] == ["P1-res-1-c2"]]
     assert f and f[0]["expected"] == 0.9 and f[0]["found"] == 0.5
+
+
+def test_kind_words_count_only_when_they_describe_the_papers_own_study():
+    own = X._Paper._own_kind_words
+    k = {"deployment": ["deployed"]}
+    assert own("We keep LRU because it is simple and widely deployed.", k) == {}
+    assert own("LRU is the common baseline in deployed systems.", k) == {}
+    assert own("We replay a production-like trace.", {"deployment": ["production"]}) == {}
+    assert own("We deployed AdaptiveCache for two weeks.", k) == k
+    assert own("Our method replays the Grozos trace through a cache simulator.",
+               {"simulation": ["simulator"]}) == {"simulation": ["simulator"]}

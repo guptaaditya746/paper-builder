@@ -52,6 +52,13 @@ SCOPE_ONLY = {"limitations"}          # says what the study does not cover: no s
 NEG = re.compile(r"\b(?:not|no|never|nor|without|cannot)\b|n't\b", re.I)
 RUNS_RX = re.compile(r"\b(\d+)\s+(?:independent\s+|repeated\s+|separate\s+)?(?:runs|repetitions|trials|repeats)\b", re.I)
 YEAR_RX = re.compile(r"\b((?:19|20)\d\d)\b")
+# a study-kind word describes something else, not the paper's own study: "production-like trace", "widely deployed",
+# "production systems", "a trace from deployed services"
+KIND_OTHER_AFTER = re.compile(r"^(?:-?like\b|\s+(?:\w+\s+)?(?:systems?|traces?|workloads?|environments?|caches?|"
+                              r"servers?|services?|clusters?|software|stacks?|codes?|settings?|use|users?|data)\b)", re.I)
+KIND_OTHER_BEFORE = re.compile(r"\b(?:widely|commonly|often|many|most|typical(?:ly)?|real-world|common|popular|"
+                               r"in|from|of)\s+(?:\w+\s+)?$", re.I)
+OWN_NEAR = 10                         # an own-work word (OWN) at most this many words before the kind word
 
 
 # ------------------------------------------------------------------ numbers
@@ -358,6 +365,8 @@ class _Paper:
         if text and text[c["start"]:c["end"]] != c["quote"]:
             self._skip(c, "quote not at its place in the paper")
             return None
+        if c["value"] is not None and not re.search(r"(?<![A-Za-z\d.])\d", c["quote"]):
+            c = {**c, "value": None}         # "two measures": a number word in free text is a count, not a result
         n0 = len(self.findings)
         cat = self._categorical(c)
         if cat:
@@ -407,6 +416,24 @@ class _Paper:
         ends = [i for i in (text.find(". ", c["end"]), text.find("\n", c["end"])) if i >= 0]
         return text[a:min(ends) + 1 if ends else len(text)]
 
+    @staticmethod
+    def _own_kind_words(sent: str, kinds: dict[str, list[str]]) -> dict[str, list[str]]:
+        """Kind words that describe the paper's own study: an own-work word shortly before, and not a modifier of
+        something else (KIND_OTHER_AFTER, KIND_OTHER_BEFORE)."""
+        out: dict[str, list[str]] = {}
+        for k, ws in kinds.items():
+            keep = []
+            for w in ws:
+                for m in re.finditer(re.escape(w), sent, re.I):
+                    before, after = sent[:m.start()], sent[m.end():]
+                    near = " ".join(before.split()[-OWN_NEAR:])
+                    if OWN.search(near) and not KIND_OTHER_AFTER.match(after) and not KIND_OTHER_BEFORE.search(before):
+                        keep.append(w)
+                        break
+            if keep:
+                out[k] = keep
+        return out
+
     def _categorical(self, c: dict[str, Any]) -> bool:
         """world_setting: the claim, in a sentence about the paper's own work, names a setting, study kind, number of
         runs or year; each is compared with the paper's studies. True: the claim gave something to compare."""
@@ -421,6 +448,8 @@ class _Paper:
         named = [] if cites else [e for e in W.find(quote) if W.kind(e) in self.setting_kinds]
         kinds = {} if cites or not self.own_kinds or c["section"] in SCOPE_ONLY else kinds_in(quote)
         sent = self._sentence(c)
+        if kinds:
+            kinds = self._own_kind_words(sent, kinds)
         neg = NEG.search(sent)
         if neg and kinds:                 # "we do not claim ... deployment settings": a kind word after a negation
             at = sent.find(quote)

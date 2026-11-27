@@ -136,3 +136,12 @@ Its quote is then compared with the paper's studies (docs/studies.md):
 
 A mismatch is an error finding. A claim that names any of these counts as judgeable even when it is right. A claim
 linked only this way is counted under `linked_by.setup`.
+
+## Study-kind words must describe the paper's own study
+
+- **What counts:** a word such as "deployed", "production" or "simulator" counts only when an own-work word ("we", "our", "this study") stands at most 10 words before it.
+- **What does not count:** the word does not count when it describes something else:
+  - "-like" follows it, as in "production-like trace";
+  - a noun such as systems, trace, workload or services follows it;
+  - a word such as widely, commonly, many or real-world comes before it.
+- **Number words:** a reader claim whose number is written as a word ("two measures") is not judged as a measured value.

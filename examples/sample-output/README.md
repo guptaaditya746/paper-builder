@@ -41,4 +41,4 @@ The files were copied from the build without new model calls by `scripts/make_sa
 Two things to keep in mind when reading:
 
 - The method sections repeat themselves: about 2,400 words describe an approach the world says little about.
-- The report counts 20 contradictions, 19 of them about study kind. Most of these are false alarms: the check reads phrases like "production-like trace" or "widely deployed baseline" as claims about the paper's own study.
+- The report counts 4 contradictions, all in P3: its free prose says the study replays the trace "through a cache simulator", but P3's study is a lab study. An earlier version of the check counted 20; the other 16 were false alarms on phrases like "widely deployed baseline", now ignored.
