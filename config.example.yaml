@@ -1,0 +1,17 @@
+# Copy to config.yaml and edit. Keys live in the environment or in env_file, never here.
+env_file: .env
+cache_dir: runs/cache            # model calls are cached by input; a stopped build resumes
+allow_same_model: false          # true lets the verifier be the writer's model; every output then says so
+
+roles:
+  writer:
+    provider: fake               # tests and the fake writer; a real writer comes later
+  verifier:                      # our Claude gateway (OpenAI-compatible): uv run python -m evqa.claude_gateway
+    provider: openai
+    base_url: http://127.0.0.1:4199/v1
+    model: claude-haiku-5-5
+  reader:                        # or the Anthropic API directly, with your own key
+    provider: anthropic
+    model: claude-haiku-5-5
+    api_key_env: ANTHROPIC_API_KEY
+    price: {input: 0.10, output: 0.50}   # $ per 1M tokens; without it costs are reported as unknown
