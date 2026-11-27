@@ -40,6 +40,7 @@ An example: `src/paperbuilder/tests/data/d-plans-caching-demo.json`, a valid pla
 - **author_claims**: the authors' conclusions. Each has an `id` (`C1`, ...), the `question`, an op-shaped `statement`, `overclaims` (true: it says more than the paper's own numbers show), and the `paragraphs` that state it (for example the abstract and the conclusion). Claims exist only for compare and best questions.
   - compare: `{op: compare, direction}`: the direction of this paper's own studies (improves, no_effect, worsens). Optional `studies` (counts) and `pooled_change` sum up all studies of the question, as in a related-work summary.
   - best: `{op: best, item, over}`: `item` is the best of the paper's own results (`over: own`) or of everything known (`over: all`).
+  - `gap` (optional, only on an overclaim that gives numbers): claimed minus true, per number: `{pooled_change: points, studies: {improves: +1, no_effect: -1, worsens: 0}}`. The study-count gap adds up to 0. The gap must overstate: more improving studies, and a pooled change moved toward the better side. A truthful claim has no gap.
 
 ## The rules
 
@@ -53,7 +54,7 @@ The schema comes first: if any plan breaks it, only the schema errors are report
 6. **Tables.** Only result facts go in tables. All rows of one table come from one study and sit in one paragraph.
 7. **Claims.** The claim's question is a compare or best question, the statement has the question's op, and the paper is one of the question's papers. Claims include the plan's `author_claims` and any world author-claim fact the plan places (once per question it serves).
 8. **Overclaims.** Exactly `overclaiming_papers` of the question's papers carry a claim for it with `overclaims: true`. Each claim is checked against the paper's own numbers: the results placed in that paper, read with the same rules as the solver (the 95% noise rule in facts.py).
-   - compare: the paper's own direction is the compare op recomputed from its own results. A claim overstates when its direction differs from that and is not no_effect (it claims an effect the numbers do not show). A claim that is not marked as an overclaim must match the paper's own direction. Given `studies` or `pooled_change` must equal the question's answer.
+   - compare: the paper's own direction is the compare op recomputed from its own results. A claim overstates when its direction differs from that and is not no_effect (it claims an effect the numbers do not show). A claim that is not marked as an overclaim must match the paper's own direction. Given `studies` or `pooled_change` must equal the question's answer plus the claim's `gap` (no gap for a truthful claim; an overclaim's gap must overstate).
    - best, `over: own`: true when the item is the best of the paper's own results; otherwise it overstates.
    - best, `over: all`: true when the item is the best of all results in the world; otherwise it overstates.
    - A claim marked `overclaims: true` that does not overstate is an error, and so is an unmarked claim that does.

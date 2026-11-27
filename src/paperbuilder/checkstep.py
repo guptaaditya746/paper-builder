@@ -32,6 +32,7 @@ from dataclasses import asdict, dataclass
 from decimal import Decimal
 from typing import Any
 
+from paperbuilder import facts as F
 from paperbuilder import formats, lint
 from paperbuilder.text import canon, numbers_in
 
@@ -220,13 +221,59 @@ class _Checker:
         spec = self.w.get("schema", {}).get("kinds", {}).get(e.get("kind"), {}).get(f["field"], {})
         return spec.get("type") == "fraction"
 
+    def check_claim_number(self, k: str, n: dict[str, Any]) -> None:
+        """A number of a plan claim (study counts, pooled change). Truthful claim: it must equal the answer
+        recomputed from the world's results. Overclaim: recomputed + the plan's gap. The draft prints a pooled
+        change as its size (the direction is in words), so the size is compared; the sign is the plan's."""
+        from paperbuilder import ops
+        where = f"numbers › {k}"
+        c = self.claims[n["fact"]]
+        st, field = c["statement"], n["field"]
+        gap = c.get("gap") or {}
+        if gap and not c["overclaims"]:
+            self.err(where, "claim-gap", f"claim {c['id']} has a gap but is not an overclaim",
+                     "a truthful claim gives the true numbers; fix the plan")
+            return
+        try:
+            truth = formats.recompute_in_world(self.w, c["question"])
+        except (StopIteration, KeyError, F.NotYet):
+            self.err(where, "claim-number", f"{k} belongs to claim {c['id']}, whose question {c['question']} cannot "
+                     "be recomputed from the world", "give numbers only in compare claims")
+            return
+        if field.startswith("studies.") and field[8:] in ops.DIRECTIONS and "studies" in st:
+            d = field[8:]
+            want = int((truth.get("studies") or {}).get(d, 0)) + int((gap.get("studies") or {}).get(d, 0))
+            said = int(st["studies"].get(d, 0))
+            ok = n["value"] == want == said
+            what = f"{d.replace('_', ' ')} studies"
+        elif field == "pooled_change" and "pooled_change" in st and truth.get("pooled_change"):
+            said = st["pooled_change"]["value"]                  # as the plan writes it: its decimals count
+            want = truth["pooled_change"]["value"] + float(gap.get("pooled_change", 0))
+            ok = ops.same_number(said, want) and math.isclose(n["value"], abs(float(said)), abs_tol=1e-9)
+            what = "the pooled change (%)"
+        else:
+            self.err(where, "number-field", f'claim {c["id"]} gives no number "{field}"',
+                     "use studies.improves, studies.no_effect, studies.worsens or pooled_change, as in the plan")
+            return
+        if not ok:
+            how = "the world's answer plus the plan's gap" if c["overclaims"] else "the answer recomputed from the world"
+            self.err(where, "claim-number", f"{k} gives {what} of claim {c['id']} as {n['value']}, the plan says "
+                     f"{said}, but {how} is {want:g}", "take the number from the world (plus the gap for an overclaim)")
+            return
+        if canon(n["text"]) is None or Decimal(canon(n["text"])) != Decimal(canon(str(n["value"]))):
+            self.err(where, "number-text", f'{k} is printed as "{n["text"]}", which does not read as {n["value"]}',
+                     "print the number itself, without the unit")
+
     def check_numbers(self) -> None:
         for k, n in self.numbers.items():
             where = f"numbers › {k}"
+            if n["fact"] in self.claims:
+                self.check_claim_number(k, n)
+                continue
             f = self.facts.get(n["fact"])
             if f is None:
-                self.err(where, "number-fact", f'{k} belongs to "{n["fact"]}", which is not a fact of the world',
-                         "make number entries only for world facts")
+                self.err(where, "number-fact", f'{k} belongs to "{n["fact"]}", which is neither a fact of the world '
+                         "nor a claim of the plan", "make number entries only for world facts and plan claims")
                 continue
             if n["fact"] not in self.level:
                 self.err(where, "number-fact", f"{k} belongs to {n['fact']}, which the plan does not place in this "

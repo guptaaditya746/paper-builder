@@ -70,3 +70,91 @@ def test_fake_writer_drafts_pass_the_check_step_and_fill():
         assert [str(x) for x in checkstep.problems(d, p, world)] == [], p["paper"]
         paper = checkstep.fill(d, p, world)
         assert formats.validate(paper, "paper") == [], p["paper"]
+
+
+def chain(overclaiming: int, seed: int):
+    """The whole chain for the eight-op input with q1 a compare question that is NOT evidence-level."""
+    from paperbuilder import planmake, write
+    data = eight_ops_input()
+    for q in data["questions"]:
+        if q["id"] == "q1":
+            q["evidence_level"], q["overclaiming_papers"] = False, overclaiming
+    sol, out = solve.solve(data)
+    w = distract.add(worldstep.build(sol.to_json() | {"questions": [o.__dict__ for o in out]}, data, seed),
+                     data, seed)
+    plans = planmake.make(w, data, seed)
+    return data, w, plans, write.draft_all(plans, w, write.FakeWriter())
+
+
+def summing_claims(plans):
+    return [(i, c) for i, p in enumerate(plans) for c in p["author_claims"]
+            if c["question"] == "q1" and "pooled_change" in c["statement"]]
+
+
+@pytest.mark.parametrize("overclaiming", [0, 1])
+@pytest.mark.parametrize("seed", [1, 2])
+def test_non_evidence_compare_claim_numbers_pass_the_check(overclaiming, seed):
+    from paperbuilder import checkstep, plancheck
+    data, w, plans, drafts = chain(overclaiming, seed)
+    assert [str(x) for x in plancheck.check(w, plans, data) if x.level == "error"] == []
+    claims = summing_claims(plans)
+    truthful = [c for _, c in claims if not c["overclaims"]]
+    loud = [c for _, c in claims if c["overclaims"]]
+    assert len(truthful) == 1 and len(loud) == overclaiming
+    for c in loud:                               # the overclaim's numbers overstate by the recorded gap
+        assert c["gap"]["pooled_change"] < 0 and c["statement"]["studies"]["no_effect"] == 0
+    for d, p in zip(drafts, plans):
+        assert [str(x) for x in checkstep.problems(d, p, w)] == [], p["paper"]
+        assert formats.validate(checkstep.fill(d, p, w), "paper") == []
+
+
+def _claim_number(drafts, i, claim_id, field):
+    return next(k for k, n in drafts[i]["numbers"].items() if n["fact"] == claim_id and n["field"] == field)
+
+
+@pytest.mark.parametrize("overclaims", [False, True])
+def test_wrong_claim_number_is_caught(overclaims):
+    from paperbuilder import checkstep
+    _, w, plans, drafts = chain(1, 1)
+    i, c = next((i, c) for i, c in summing_claims(plans) if c["overclaims"] == overclaims)
+    k = _claim_number(drafts, i, c["id"], "pooled_change")
+    drafts[i]["numbers"][k]["value"] += 3
+    drafts[i]["numbers"][k]["text"] = str(drafts[i]["numbers"][k]["value"])
+    probs = checkstep.problems(drafts[i], plans[i], w)
+    assert any(x.check == "claim-number" for x in probs), [str(x) for x in probs]
+
+
+def test_plan_and_draft_agreeing_on_a_wrong_number_is_caught():
+    """The plan and the draft both say 3 improving studies more than the world has: recomputed from the world, wrong."""
+    import copy
+
+    from paperbuilder import checkstep, write
+    _, w, plans, drafts = chain(0, 1)
+    [(i, c)] = summing_claims(plans)
+    plan = copy.deepcopy(plans[i])
+    pc = next(x for x in plan["author_claims"] if x["id"] == c["id"])
+    pc["statement"]["studies"]["improves"] += 3
+    k = _claim_number(drafts, i, c["id"], "studies.improves")
+    drafts[i]["numbers"][k]["value"] += 3
+    drafts[i]["numbers"][k]["text"] = str(drafts[i]["numbers"][k]["value"])
+    drafts[i]["plan_sha256"] = write.plan_sha256(plan)
+    probs = checkstep.problems(drafts[i], plan, w)
+    assert any(x.check == "claim-number" and "recomputed from the world" in x.message for x in probs)
+
+
+def test_gap_on_a_truthful_claim_and_a_gap_toward_worse_are_rejected():
+    import copy
+
+    from paperbuilder import plancheck
+    data, w, plans, _ = chain(1, 1)
+    claims = summing_claims(plans)
+    bad = copy.deepcopy(plans)
+    i, c = next((i, c) for i, c in claims if not c["overclaims"])
+    next(x for x in bad[i]["author_claims"] if x["id"] == c["id"])["gap"] = {"pooled_change": -5.0}
+    assert any("is not an overclaim" in str(x) for x in plancheck.check(w, bad, data))
+    bad = copy.deepcopy(plans)
+    i, c = next((i, c) for i, c in claims if c["overclaims"])
+    x = next(x for x in bad[i]["author_claims"] if x["id"] == c["id"])
+    x["statement"]["pooled_change"]["value"] -= 2 * x["gap"]["pooled_change"]        # same size, worse side
+    x["gap"]["pooled_change"] = -x["gap"]["pooled_change"]
+    assert any("toward the worse side" in str(y) for y in plancheck.check(w, bad, data))

@@ -265,7 +265,10 @@ def test_overclaims_overstate_the_papers_own_numbers():
 def test_summary_claim_only_without_evidence_level():
     world, data = built("best-ev", 1)                 # q1 is not on evidence level here
     sums = [c for p in planmake.make(world, data, 0) for c in p["author_claims"] if "studies" in c["statement"]]
-    assert len(sums) == 1 and sums[0]["statement"]["pooled_change"]["value"] == -18
+    truthful = [c for c in sums if not c["overclaims"]]
+    loud = [c for c in sums if c["overclaims"]]        # q1 overclaims once: that paper sums up with a gap
+    assert len(truthful) == 1 and truthful[0]["statement"]["pooled_change"]["value"] == -18 and "gap" not in truthful[0]
+    assert len(loud) == 1 and loud[0]["statement"]["pooled_change"]["value"] == -18 + loud[0]["gap"]["pooled_change"]
     for name, world, data in worlds():
         ev = {q["id"] for q in world["questions"] if q.get("evidence_level") is True}
         for p in planmake.make(world, data, 0):

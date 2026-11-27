@@ -113,3 +113,8 @@ The copied paper-factory modules plan papers of the old pack-based world (claims
 and setup numbers), so they are not called here. Two ideas are kept: a "spread" fact (now `distributed`) is
 introduced in an earlier section and its finding given later by reference, and an abstract does not state it
 (here: the abstract holds only claims).
+
+
+## Overclaims with numbers
+
+On a compare question that is not evidence-level, the first overclaiming paper (by paper order) also sums up all studies with numbers that overstate. It counts every study as improving, and it moves the pooled change toward the better side by max(5, half its size) percentage points, staying above −100%. The plan records the difference as the claim's `gap` (claimed minus true). The plan check verifies claimed = answer + gap. The check step recomputes the answer from the world's results and verifies each claim number against it plus the gap.

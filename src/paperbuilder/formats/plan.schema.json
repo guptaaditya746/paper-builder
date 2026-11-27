@@ -4,105 +4,333 @@
   "title": "plan: for one paper, where every fact goes, at which difficulty level, and what the authors conclude",
   "description": "Made by the plan step, one per paper of world.json. The writer writes one paragraph per model call from it. Rules that need the world (ids, exactly-once, evidence level, overclaims, levels, tables) are checked by plancheck.check; see docs/plan.md.",
   "type": "object",
-  "required": ["format", "paper", "sections", "author_claims"],
+  "required": [
+    "format",
+    "paper",
+    "sections",
+    "author_claims"
+  ],
   "additionalProperties": false,
   "properties": {
-    "format": {"const": "paperbuilder.plan/1"},
-    "paper": {"type": "string", "pattern": "^P[0-9]+$", "description": "the world paper this plan is for"},
+    "format": {
+      "const": "paperbuilder.plan/1"
+    },
+    "paper": {
+      "type": "string",
+      "pattern": "^P[0-9]+$",
+      "description": "the world paper this plan is for"
+    },
     "sections": {
       "type": "array",
       "description": "in the fixed order abstract, introduction, related_work, method, experimental_setup, results, ablation, limitations, conclusion; a section the paper does not have is left out",
       "minItems": 1,
-      "items": {"$ref": "#/$defs/section"}
+      "items": {
+        "$ref": "#/$defs/section"
+      }
     },
     "author_claims": {
       "type": "array",
       "description": "the authors' conclusions about the paper's questions; empty when the paper concludes nothing about any compare or best question",
-      "items": {"$ref": "#/$defs/author_claim"}
+      "items": {
+        "$ref": "#/$defs/author_claim"
+      }
     }
   },
   "$defs": {
     "section_name": {
-      "enum": ["abstract", "introduction", "related_work", "method", "experimental_setup", "results", "ablation",
-               "limitations", "conclusion"]
+      "enum": [
+        "abstract",
+        "introduction",
+        "related_work",
+        "method",
+        "experimental_setup",
+        "results",
+        "ablation",
+        "limitations",
+        "conclusion"
+      ]
     },
     "section": {
       "type": "object",
-      "required": ["name", "paragraphs"],
+      "required": [
+        "name",
+        "paragraphs"
+      ],
       "additionalProperties": false,
       "properties": {
-        "name": {"$ref": "#/$defs/section_name"},
-        "paragraphs": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/paragraph"}}
+        "name": {
+          "$ref": "#/$defs/section_name"
+        },
+        "paragraphs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/paragraph"
+          }
+        }
       }
     },
     "paragraph": {
       "type": "object",
-      "required": ["id", "placements"],
+      "required": [
+        "id",
+        "placements"
+      ],
       "additionalProperties": false,
       "properties": {
-        "id": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+$", "description": "unique within the plan"},
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+$",
+          "description": "unique within the plan"
+        },
         "placements": {
           "type": "array",
           "description": "the facts this paragraph states (sentence) or the rows of its table (table), in this order; may be empty (connecting text only)",
-          "items": {"$ref": "#/$defs/placement"}
+          "items": {
+            "$ref": "#/$defs/placement"
+          }
         }
       }
     },
     "placement": {
       "type": "object",
-      "required": ["fact", "form", "level", "questions"],
+      "required": [
+        "fact",
+        "form",
+        "level",
+        "questions"
+      ],
       "additionalProperties": false,
       "properties": {
-        "fact": {"type": "string", "description": "a fact id of world.json"},
-        "form": {"enum": ["sentence", "table"]},
-        "table": {"type": "string", "pattern": "^T[0-9]+$",
-                  "description": "table forms only: which table of the paper the row goes in (T1, T2, ...)"},
-        "level": {"enum": ["explicit", "paraphrased", "distributed", "complex", "contradictory"]},
-        "questions": {"type": "array", "items": {"type": "string"}, "uniqueItems": true,
-                      "description": "the fact's questions in world.json (empty for distractor and background facts)"},
-        "part": {"enum": [1, 2],
-                 "description": "distributed only: 1 introduces the subject, 2 gives the finding by reference"}
+        "fact": {
+          "type": "string",
+          "description": "a fact id of world.json"
+        },
+        "form": {
+          "enum": [
+            "sentence",
+            "table"
+          ]
+        },
+        "table": {
+          "type": "string",
+          "pattern": "^T[0-9]+$",
+          "description": "table forms only: which table of the paper the row goes in (T1, T2, ...)"
+        },
+        "level": {
+          "enum": [
+            "explicit",
+            "paraphrased",
+            "distributed",
+            "complex",
+            "contradictory"
+          ]
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true,
+          "description": "the fact's questions in world.json (empty for distractor and background facts)"
+        },
+        "part": {
+          "enum": [
+            1,
+            2
+          ],
+          "description": "distributed only: 1 introduces the subject, 2 gives the finding by reference"
+        }
       },
       "allOf": [
-        {"if": {"properties": {"level": {"const": "distributed"}}},
-         "then": {"required": ["part"]},
-         "else": {"not": {"required": ["part"]}}},
-        {"if": {"properties": {"form": {"const": "table"}}},
-         "then": {"required": ["table"]},
-         "else": {"not": {"required": ["table"]}}}
+        {
+          "if": {
+            "properties": {
+              "level": {
+                "const": "distributed"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "part"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "part"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "form": {
+                "const": "table"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "table"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "table"
+              ]
+            }
+          }
+        }
       ]
     },
     "author_claim": {
       "type": "object",
-      "required": ["id", "question", "statement", "overclaims", "paragraphs"],
+      "required": [
+        "id",
+        "question",
+        "statement",
+        "overclaims",
+        "paragraphs"
+      ],
       "additionalProperties": false,
       "properties": {
-        "id": {"type": "string", "pattern": "^C[0-9]+$", "description": "unique within the plan"},
-        "question": {"type": "string"},
-        "statement": {"$ref": "#/$defs/statement"},
-        "overclaims": {"type": "boolean", "description": "true: the claim says more than this paper's own numbers show"},
-        "paragraphs": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string"},
-                       "description": "ids of the paragraphs that state the claim (e.g. abstract and conclusion)"}
+        "id": {
+          "type": "string",
+          "pattern": "^C[0-9]+$",
+          "description": "unique within the plan"
+        },
+        "question": {
+          "type": "string"
+        },
+        "statement": {
+          "$ref": "#/$defs/statement"
+        },
+        "overclaims": {
+          "type": "boolean",
+          "description": "true: the claim says more than this paper's own numbers show"
+        },
+        "paragraphs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          },
+          "description": "ids of the paragraphs that state the claim (e.g. abstract and conclusion)"
+        },
+        "gap": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "only on an overclaim that gives numbers: claimed minus true, per number. pooled_change in percentage points; studies as count differences that add up to 0. The check step verifies claimed = recomputed from the world + gap.",
+          "properties": {
+            "pooled_change": {
+              "type": "number"
+            },
+            "studies": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "improves": {
+                  "type": "integer"
+                },
+                "no_effect": {
+                  "type": "integer"
+                },
+                "worsens": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "statement": {
       "description": "op-shaped, like the question's answer. compare: direction of this paper's own studies; studies and pooled_change summarise all studies of the question. best: the item, over the paper's own results (own) or over everything known (all).",
       "oneOf": [
-        {"type": "object", "required": ["op", "direction"], "additionalProperties": false,
-         "properties": {
-           "op": {"const": "compare"},
-           "direction": {"enum": ["improves", "no_effect", "worsens"]},
-           "studies": {"type": "object", "additionalProperties": false,
-                       "properties": {"improves": {"type": "integer", "minimum": 0},
-                                      "no_effect": {"type": "integer", "minimum": 0},
-                                      "worsens": {"type": "integer", "minimum": 0}}},
-           "pooled_change": {"type": "object", "required": ["value", "unit"], "additionalProperties": false,
-                             "properties": {"value": {"type": "number"}, "unit": {"const": "%"}}}}},
-        {"type": "object", "required": ["op", "item", "over"], "additionalProperties": false,
-         "properties": {
-           "op": {"const": "best"},
-           "item": {"type": "string", "minLength": 1, "description": "the entity's name"},
-           "over": {"enum": ["own", "all"]}}}
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "direction"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "compare"
+            },
+            "direction": {
+              "enum": [
+                "improves",
+                "no_effect",
+                "worsens"
+              ]
+            },
+            "studies": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "improves": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "no_effect": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "worsens": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "pooled_change": {
+              "type": "object",
+              "required": [
+                "value",
+                "unit"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "value": {
+                  "type": "number"
+                },
+                "unit": {
+                  "const": "%"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "op",
+            "item",
+            "over"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "best"
+            },
+            "item": {
+              "type": "string",
+              "minLength": 1,
+              "description": "the entity's name"
+            },
+            "over": {
+              "enum": [
+                "own",
+                "all"
+              ]
+            }
+          }
+        }
       ]
     }
   }

@@ -22,6 +22,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+from paperbuilder import facts as F
 from paperbuilder import formats, lint, ops, plancheck
 from paperbuilder.schema import read_yaml
 from paperbuilder.solve import SolveCtx
@@ -279,11 +280,18 @@ class _Maker:
             if op == "compare" and q.get("evidence_level") is not True and truthful:
                 summary = max(truthful, key=lambda p: (self.w["papers"][p]["year"], self._pkey(p)))
             crng = self.rng("claims", qid)
+            # on a compare question that is not evidence-level, one overclaiming paper also sums up all studies,
+            # with numbers that overstate by a recorded gap (claimed = true + gap)
+            loud = min(chosen, key=self._pkey) if op == "compare" and q.get("evidence_level") is not True \
+                and chosen else None
             for p in holders:
+                gap = None
                 if p in chosen:
-                    st = opts[p][1][0]
+                    st = dict(opts[p][1][0])
                     paras = ["abstract", "conclusion"]
                     self.overclaimers[qid].add(p)
+                    if p == loud:
+                        st, gap = self._overclaim_numbers(q, st)
                 else:
                     st = dict(opts[p][0])
                     paras = ["abstract", "conclusion"] if crng.random() < ABSTRACT_SHARE else ["conclusion"]
@@ -292,7 +300,33 @@ class _Maker:
                         st["studies"] = {d: int(ans["studies"].get(d, 0)) for d in ops.DIRECTIONS}
                         st["pooled_change"] = {"value": ans["pooled_change"]["value"], "unit": "%"}
                 self.claims[p].append({"question": qid, "statement": st, "overclaims": p in chosen,
-                                       "sections": paras})
+                                       "sections": paras, **({"gap": gap} if gap else {})})
+
+    def _overclaim_numbers(self, q: dict[str, Any], st: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+        """An overclaim's summary of all studies: every study counted as improving, and the pooled change moved
+        toward the better side by max(5, half its size) percentage points (kept above -100%). Returns the statement
+        and the gap (claimed minus true)."""
+        ans = q["answer"]
+        true_s = {d: int(ans["studies"].get(d, 0)) for d in ops.DIRECTIONS}
+        total = sum(true_s.values())
+        claimed_s = {"improves": total, "no_effect": 0, "worsens": 0}
+        v = float(ans["pooled_change"]["value"])
+        dec = F.decimals_of(ans["pooled_change"]["value"])
+        mk = self.w["schema"]["measure_kind"]
+        better = self.w["entities"][str(q["about"][mk])]["fields"].get("better", "lower")
+        size = max(5.0, abs(v) / 2)
+        if better == "lower":
+            size = min(size, (v + 100) / 2)            # stay above -100%
+            claimed = F.rounded(v - size, dec)
+        else:
+            claimed = F.rounded(v + size, dec)
+        if dec == 0:                                   # keep a whole number whole, so its decimals stay 0
+            claimed = int(claimed)
+        gap_p = F.rounded(claimed - v, max(dec, 1))
+        gap = {"pooled_change": gap_p}
+        if claimed_s != true_s:
+            gap["studies"] = {d: claimed_s[d] - true_s[d] for d in ops.DIRECTIONS}
+        return st | {"studies": claimed_s, "pooled_change": {"value": claimed, "unit": "%"}}, gap
 
     def _overclaim_message(self, q, asked, want, holders, opts, forced, able, world_claims) -> str:
         qid = q["id"]
@@ -468,6 +502,7 @@ class _Maker:
             first[name] = gs[0]["id"] if name != "conclusion" else gs[-1]["id"]   # claims: abstract, last words
             sections.append({"name": name, "paragraphs": gs})
         claims = [{"id": f"C{i + 1}", "question": c["question"], "statement": c["statement"],
-                   "overclaims": c["overclaims"], "paragraphs": [first[s] for s in c["sections"]]}
+                   "overclaims": c["overclaims"], "paragraphs": [first[s] for s in c["sections"]],
+                   **({"gap": c["gap"]} if c.get("gap") else {})}
                   for i, c in enumerate(self.claims.get(pid, []))]
         return {"format": "paperbuilder.plan/1", "paper": pid, "sections": sections, "author_claims": claims}

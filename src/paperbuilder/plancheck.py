@@ -267,21 +267,55 @@ class _Checker:
                            "make it match the numbers, or set overclaims: true if that is intended")
 
     def _compare_claim(self, paper: str, q: dict[str, Any], c: dict[str, Any]) -> None:
-        st, ans = c["statement"], q["answer"]
+        st = c["statement"]
         got = self._recompute(q, self._sub(paper)) or {}
         own = got.get("direction")
         d = st.get("direction")
         self._verdict(c, own == d, own != d and d != "no_effect",
                       f"its own studies show {own}" if own else "it reports no numbers for this question")
+        self._claim_numbers(q, c)
+
+    def _claim_numbers(self, q: dict[str, Any], c: dict[str, Any]) -> None:
+        """A compare claim's study counts and pooled change: claimed = the question's true answer + gap. Only an
+        overclaim may have a gap, and its gap must overstate (more improving studies, a pooled change further
+        toward the better side)."""
+        st, ans = c["statement"], q["answer"]
+        gap = c.get("gap") or {}
+        gs = {k: int((gap.get("studies") or {}).get(k, 0)) for k in ops.DIRECTIONS}
+        gp = float(gap.get("pooled_change", 0))
+        if (any(gs.values()) or gp) and not c["overclaims"]:
+            self.out.error(c["where"], f"has a gap {gap} but is not an overclaim; a truthful claim gives the true "
+                           "numbers", "remove the gap, or set overclaims: true")
+            return
+        if sum(gs.values()):
+            self.out.error(c["where"], f"its study-count gap {gs} does not add up to 0", "move studies between "
+                           "outcomes only")
+        if gap.get("studies") and "studies" not in st or "pooled_change" in gap and "pooled_change" not in st:
+            self.out.error(c["where"], f"has a gap for numbers the statement does not give ({gap})",
+                           "give the numbers in the statement, or drop their gap")
         if "studies" in st:
-            want = {k: int(ans["studies"].get(k, 0)) for k in ops.DIRECTIONS}
+            want = {k: int(ans["studies"].get(k, 0)) + gs[k] for k in ops.DIRECTIONS}
             if {k: int(st["studies"].get(k, 0)) for k in ops.DIRECTIONS} != want:
-                self.out.error(c["where"], f"gives study counts {st['studies']}, but the world has {want}",
-                               "use the question's study counts or drop them")
-        if "pooled_change" in st and not ops.same_number(st["pooled_change"]["value"],
-                                                         float(ans["pooled_change"]["value"])):
-            self.out.error(c["where"], f"gives a pooled change of {st['pooled_change']['value']}%, but the world "
-                           f"has {ans['pooled_change']['value']}%", "use the question's pooled change or drop it")
+                self.out.error(c["where"], f"gives study counts {st['studies']}, but the world's counts plus the gap "
+                               f"are {want}", "use the question's study counts (plus the gap for an overclaim)")
+            if gs["improves"] < 0:
+                self.out.error(c["where"], f"its study-count gap {gs} claims fewer improving studies; an overclaim "
+                               "claims more", "move studies toward improves")
+        if "pooled_change" in st:
+            want_p = float(ans["pooled_change"]["value"]) + gp
+            if not ops.same_number(st["pooled_change"]["value"], want_p):
+                self.out.error(c["where"], f"gives a pooled change of {st['pooled_change']['value']}%, but the "
+                               f"world's {ans['pooled_change']['value']}% plus the gap is {want_p:g}%",
+                               "use the question's pooled change (plus the gap for an overclaim)")
+            better = self._better(q)
+            if gp and better and (gp > 0) != (better == "higher"):
+                self.out.error(c["where"], f"its pooled-change gap {gp:+g} points toward the worse side for a "
+                               f"measure where {better} is better; an overclaim overstates", "flip the gap's sign")
+
+    def _better(self, q: dict[str, Any]) -> str | None:
+        mk = self.w["schema"]["measure_kind"]
+        e = self.w["entities"].get(str(q["about"].get(mk)))
+        return (e or {}).get("fields", {}).get("better")
 
     def _best_claim(self, paper: str, q: dict[str, Any], c: dict[str, Any]) -> None:
         st = c["statement"]

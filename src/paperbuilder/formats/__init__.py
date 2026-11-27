@@ -64,3 +64,20 @@ def recheck(world: dict[str, Any], data: dict[str, Any]) -> dict[str, list[str]]
         if diff:
             out[str(q["id"])] = diff
     return out
+
+
+def world_sc(world: dict[str, Any]):
+    """What ops.recompute needs from the input (measure kind, entities by kind), taken from a world alone."""
+    from types import SimpleNamespace
+    mk = world["schema"]["measure_kind"]
+    by_kind: dict[str, dict[str, dict[str, Any]]] = {}
+    for eid, e in world["entities"].items():
+        by_kind.setdefault(e["kind"], {})[eid] = {"name": e["name"], **e["fields"]}
+    return SimpleNamespace(mk=mk, ctx=SimpleNamespace(names=lambda kind: by_kind.get(kind, {})))
+
+
+def recompute_in_world(world: dict[str, Any], qid: str) -> dict[str, Any]:
+    """A world question's answer read back from the world's result facts (no input file needed)."""
+    from paperbuilder import ops
+    q = next(x for x in world["questions"] if x["id"] == qid)
+    return ops.registry()[q["answer"]["op"]].recompute(world_sc(world), q, solution_from_world(world))
