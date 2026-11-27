@@ -4,83 +4,225 @@
   "title": "verdicts: does each planted span state its fact (verify step 7a), one file per checked paper",
   "description": "For every fact and claim span of a checked paper (paper.schema.json): code gates first, then the verifier model on the spans that pass the gates, then one verdict. See docs/verdicts.md.",
   "type": "object",
-  "required": ["format", "paper", "verifier", "notes", "verdicts"],
+  "required": [
+    "format",
+    "paper",
+    "verifier",
+    "notes",
+    "verdicts"
+  ],
   "additionalProperties": false,
   "properties": {
-    "format": {"const": "paperbuilder.verdicts/1"},
-    "paper": {"type": "string", "pattern": "^P[0-9]+$"},
+    "format": {
+      "const": "paperbuilder.verdicts/1"
+    },
+    "paper": {
+      "type": "string",
+      "pattern": "^P[0-9]+$"
+    },
     "verifier": {
       "type": "object",
-      "required": ["provider", "model", "prompt"],
+      "required": [
+        "provider",
+        "model",
+        "prompt"
+      ],
       "additionalProperties": false,
       "properties": {
-        "provider": {"type": "string"},
-        "model": {"type": "string"},
-        "prompt": {"type": "string", "description": "prompt name and version, e.g. verify_span_v1"}
+        "provider": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string",
+          "description": "prompt name and version, e.g. verify_span_v1"
+        }
       }
     },
     "notes": {
-      "type": "array", "items": {"type": "string"},
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
       "description": "settings notes that qualify every verdict, e.g. 'verifier is the same model as writer' (config.SAME_MODEL_NOTE)"
     },
-    "verdicts": {"type": "array", "items": {"$ref": "#/$defs/verdict"}}
+    "verdicts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/verdict"
+      }
+    }
   },
   "$defs": {
-    "triple": {"enum": ["yes", "no", "unclear"]},
+    "triple": {
+      "enum": [
+        "yes",
+        "no",
+        "unclear"
+      ]
+    },
     "span": {
       "type": "object",
-      "required": ["kind", "id", "part", "paragraph", "start", "end"],
+      "required": [
+        "kind",
+        "id",
+        "part",
+        "paragraph",
+        "start",
+        "end"
+      ],
       "additionalProperties": false,
       "description": "the span as recorded in the checked paper",
       "properties": {
-        "kind": {"enum": ["fact", "claim"]},
-        "id": {"type": "string"},
-        "part": {"type": ["integer", "null"], "enum": [1, 2, null]},
-        "paragraph": {"type": "string"},
-        "start": {"type": "integer", "minimum": 0},
-        "end": {"type": "integer", "minimum": 0}
+        "kind": {
+          "enum": [
+            "fact",
+            "claim"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "part": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "enum": [
+            1,
+            2,
+            null
+          ]
+        },
+        "paragraph": {
+          "type": "string"
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "gate": {
       "type": "object",
-      "required": ["name", "ok", "detail"],
+      "required": [
+        "name",
+        "ok",
+        "detail"
+      ],
       "additionalProperties": false,
       "description": "one code check of the span text against the world (no model)",
       "properties": {
-        "name": {"enum": ["subject_named", "measure_named", "setting_fits", "numbers_match", "direction_fits"]},
-        "ok": {"type": "boolean"},
-        "detail": {"type": "string", "description": "what was looked for and what was found, in plain words"}
+        "name": {
+          "enum": [
+            "subject_named",
+            "measure_named",
+            "setting_fits",
+            "numbers_match",
+            "direction_fits",
+            "cites_paper",
+            "stance_fits"
+          ]
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "detail": {
+          "type": "string",
+          "description": "what was looked for and what was found, in plain words"
+        },
+        "binding": {
+          "type": "boolean",
+          "description": "false: advisory only (a name check on a paraphrased fact); a failed advisory gate does not fail the span, the verifier model decides. Default true."
+        }
       }
     },
     "model_answer": {
       "type": "object",
-      "required": ["subject", "measure", "value", "evidence"],
+      "required": [
+        "subject",
+        "measure",
+        "value",
+        "evidence"
+      ],
       "additionalProperties": false,
       "description": "the verifier model's answer for one span: the call's output schema. Each field says whether the span states that part of the fact. evidence: verbatim words from the span (null when every field is no or unclear).",
       "properties": {
-        "subject": {"$ref": "#/$defs/triple"},
-        "measure": {"$ref": "#/$defs/triple"},
-        "value": {"$ref": "#/$defs/triple"},
-        "evidence": {"type": ["string", "null"]}
+        "subject": {
+          "$ref": "#/$defs/triple"
+        },
+        "measure": {
+          "$ref": "#/$defs/triple"
+        },
+        "value": {
+          "$ref": "#/$defs/triple"
+        },
+        "evidence": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
       }
     },
     "verdict": {
       "type": "object",
-      "required": ["span", "gates", "model", "verdict", "reasons", "attempt"],
+      "required": [
+        "span",
+        "gates",
+        "model",
+        "verdict",
+        "reasons",
+        "attempt"
+      ],
       "additionalProperties": false,
       "properties": {
-        "span": {"$ref": "#/$defs/span"},
-        "gates": {"type": "array", "items": {"$ref": "#/$defs/gate"}},
+        "span": {
+          "$ref": "#/$defs/span"
+        },
+        "gates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/gate"
+          }
+        },
         "model": {
-          "oneOf": [{"$ref": "#/$defs/model_answer"}, {"type": "null"}],
+          "oneOf": [
+            {
+              "$ref": "#/$defs/model_answer"
+            },
+            {
+              "type": "null"
+            }
+          ],
           "description": "null when a gate failed (the model is not asked) or the model gave no valid answer"
         },
         "verdict": {
-          "enum": ["verified", "failed", "unclear"],
+          "enum": [
+            "verified",
+            "failed",
+            "unclear"
+          ],
           "description": "verified: every gate ok and the model says yes to subject, measure and value with evidence inside the span; failed: a gate failed or the model says no; unclear: otherwise"
         },
-        "reasons": {"type": "array", "items": {"type": "string"}, "description": "plain words, one per failed gate or model no/unclear"},
-        "attempt": {"type": "integer", "minimum": 1, "description": "1, or 2 after the paragraph's one repair"}
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "plain words, one per failed gate or model no/unclear"
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "1, or 2 after the paragraph's one repair"
+        }
       }
     }
   }

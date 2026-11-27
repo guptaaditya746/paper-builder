@@ -171,6 +171,11 @@ def build(data: dict[str, Any], s: config.Settings, out: Path, fake: llm.FakeMod
         files.write_json(out / "papers" / f"{p['paper']}.json", p)
         if p["status"] == "ok":
             files.write_text(out / "papers" / f"{p['paper']}.md", p["text"])
+    return verify_all(data, s, out, world, plans, papers, caller, t0)
+
+
+def verify_all(data, s, out: Path, world, plans, papers, caller, t0: float) -> dict[str, Any]:
+    """Steps 7a-7c and the report, for papers already written and checked."""
     ok = [(p, pl) for p, pl in zip(papers, plans) if p["status"] == "ok"]
     vpar = max(1, s.role("verifier").max_parallel)
     verdicts = llm.pmap(lambda x: verifyspans.verify(x[0], world, x[1], caller, s.notes), ok, workers=vpar)
@@ -185,6 +190,19 @@ def build(data: dict[str, Any], s: config.Settings, out: Path, fake: llm.FakeMod
     files.write_json(out / "report.json", report)
     files.write_text(out / "report.html", report_html(report))
     return report
+
+
+def reverify(data: dict[str, Any], s: config.Settings, out: Path, fake: llm.FakeModel | None = None
+             ) -> dict[str, Any]:
+    """Verify again from what a build wrote (world, plans, checked papers): no writing, no new papers. Model calls
+    whose input did not change come from the cache. The old report is kept as report.before.json."""
+    out = Path(out)
+    if (out / "report.json").is_file():
+        files.write_text(out / "report.before.json", (out / "report.json").read_text(encoding="utf-8"))
+    world = json.loads((out / "world.json").read_text(encoding="utf-8"))
+    plans = json.loads((out / "plans.json").read_text(encoding="utf-8"))
+    papers = [json.loads((out / "papers" / f"{pl['paper']}.json").read_text(encoding="utf-8")) for pl in plans]
+    return verify_all(data, s, out, world, plans, papers, llm.Caller(s, out, fake=fake), time.monotonic())
 
 
 def make_report(data, s, world, plans, papers, verdicts, claims, contra, out: Path, secs: float) -> dict[str, Any]:
@@ -253,9 +271,12 @@ def report_html(r: dict[str, Any]) -> str:
     row("Writer precision (planted / planted + additions)", _rate(wp["writer_precision"])
         + e(f"; {wp['additions']} additions"))
     row("Reader coverage (planted spans the reader found)", _rate(wp["reader_coverage"]))
+    rc = co["reader_claims"]
     row("Papers with a contradiction", _rate(co["papers_with_contradiction"])
         + e(f"; {co['contradictions']} in all, by kind {co['by_kind']}; intended overclaims "
             f"{co['intended']['overclaims']}"))
+    row("Reader claims linked to the world (what the contradiction check can judge)",
+        _rate(rc.get("linked", {})) + e(f"; by {rc.get('linked_by', {})}; judged {rc['judged']['k']}"))
     row("Model calls", e(", ".join(f"{k}: {v['calls']} ({v['cached']} cached, {v['rejected']} rejected)"
                                    for k, v in r["calls"].items())))
     row("Cost", e("unknown (a role has no price)" if r["cost_usd"] is None else f"${r['cost_usd']:.4f}"))

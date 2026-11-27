@@ -4,39 +4,117 @@
   "title": "contradictions: statements of one checked paper that disagree with the world or with each other (verify step 7c), one file per checked paper",
   "description": "Code only (contradict.py). The blind reader's claims (readclaims.schema.json) and the plan's author claims are compared with the world and, within the paper, across sections. Overclaims the plan planted on purpose are listed under intended, not as findings. See docs/contradictions.md.",
   "type": "object",
-  "required": ["format", "paper", "notes", "counts", "findings", "intended", "unjudged"],
+  "required": [
+    "format",
+    "paper",
+    "notes",
+    "counts",
+    "findings",
+    "intended",
+    "unjudged"
+  ],
   "additionalProperties": false,
   "properties": {
-    "format": {"const": "paperbuilder.contradictions/1"},
-    "paper": {"type": "string", "pattern": "^P[0-9]+$"},
+    "format": {
+      "const": "paperbuilder.contradictions/1"
+    },
+    "paper": {
+      "type": "string",
+      "pattern": "^P[0-9]+$"
+    },
     "notes": {
-      "type": "array", "items": {"type": "string"},
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
       "description": "the reader claims file's notes, copied, plus notes of this check (e.g. no reader claims for the paper)"
     },
     "counts": {
       "type": "object",
-      "required": ["claims", "judged", "unmatched", "not_judged", "findings", "intended"],
+      "required": [
+        "claims",
+        "judged",
+        "unmatched",
+        "not_judged",
+        "findings",
+        "intended"
+      ],
       "additionalProperties": false,
       "properties": {
-        "claims": {"type": "integer", "minimum": 0, "description": "reader claims in the file"},
-        "judged": {"type": "integer", "minimum": 0, "description": "reader claims checked by at least one rule (intended ones included)"},
-        "unmatched": {"type": "integer", "minimum": 0, "description": "reader claims whose subject matches no world entity: not judged"},
-        "not_judged": {"type": "integer", "minimum": 0, "description": "all reader claims in unjudged, for any reason"},
-        "findings": {"type": "integer", "minimum": 0},
-        "intended": {"type": "integer", "minimum": 0, "description": "reader claims that state an intended overclaim"}
+        "claims": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "reader claims in the file"
+        },
+        "judged": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "reader claims checked by at least one rule (intended ones included)"
+        },
+        "unmatched": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "reader claims whose subject matches no world entity: not judged"
+        },
+        "not_judged": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "all reader claims in unjudged, for any reason"
+        },
+        "findings": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "intended": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "reader claims that state an intended overclaim"
+        },
+        "linked": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "reader claims linked to the world: to an entity by their words, to the fact of the planted span they sit in (plan link), or to a cited paper"
+        },
+        "linked_by": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "description": "linked claims per way: words, plan, citation"
+        }
       }
     },
-    "findings": {"type": "array", "items": {"$ref": "#/$defs/finding"}},
-    "intended": {"type": "array", "items": {"$ref": "#/$defs/intended"}},
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "intended": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/intended"
+      }
+    },
     "unjudged": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["claim", "reason"],
+        "required": [
+          "claim",
+          "reason"
+        ],
         "additionalProperties": false,
         "properties": {
-          "claim": {"type": "string", "description": "reader claim id"},
-          "reason": {"type": "string", "description": "plain words, e.g. 'no world entity', 'quote not found', 'nothing to check'"}
+          "claim": {
+            "type": "string",
+            "description": "reader claim id"
+          },
+          "reason": {
+            "type": "string",
+            "description": "plain words, e.g. 'no world entity', 'quote not found', 'nothing to check'"
+          }
         }
       }
     }
@@ -44,53 +122,162 @@
   "$defs": {
     "finding": {
       "type": "object",
-      "required": ["id", "kind", "severity", "papers", "paragraphs", "claims", "spans", "facts", "what", "expected", "found"],
+      "required": [
+        "id",
+        "kind",
+        "severity",
+        "papers",
+        "paragraphs",
+        "claims",
+        "spans",
+        "facts",
+        "what",
+        "expected",
+        "found"
+      ],
       "additionalProperties": false,
       "properties": {
-        "id": {"type": "string", "description": "<paper>-x<n>"},
-        "kind": {"enum": ["world_value", "world_direction", "cross_section", "planned_claim"]},
+        "id": {
+          "type": "string",
+          "description": "<paper>-x<n>"
+        },
+        "kind": {
+          "enum": [
+            "world_value",
+            "world_direction",
+            "cross_section",
+            "planned_claim"
+          ]
+        },
         "severity": {
-          "enum": ["error", "warning"],
+          "enum": [
+            "error",
+            "warning"
+          ],
           "description": "error: a wrong number, an opposite direction, two sections that disagree, a truthful author claim the world contradicts; warning: an effect where the noise rule finds none, or none where it finds one"
         },
-        "papers": {"type": "array", "items": {"type": "string"}, "minItems": 1},
-        "paragraphs": {"type": "array", "items": {"type": "string"}},
-        "claims": {"type": "array", "items": {"type": "string"}, "description": "reader claim ids (empty for planned_claim)"},
-        "spans": {"type": "array", "items": {"type": "string"}, "description": "planted span ids the claims overlap (planned_claim: the claim's own id)"},
-        "facts": {"type": "array", "items": {"type": "string"}, "description": "world facts the statement was compared with"},
-        "what": {"type": "string", "description": "the contradiction in plain words"},
-        "expected": {"description": "what the world (or the other section) says: world values, a direction word, the true statement"},
-        "found": {"description": "what the paper says"}
+        "papers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "paragraphs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "claims": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "reader claim ids (empty for planned_claim)"
+        },
+        "spans": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "planted span ids the claims overlap (planned_claim: the claim's own id)"
+        },
+        "facts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "world facts the statement was compared with"
+        },
+        "what": {
+          "type": "string",
+          "description": "the contradiction in plain words"
+        },
+        "expected": {
+          "description": "what the world (or the other section) says: world values, a direction word, the true statement"
+        },
+        "found": {
+          "description": "what the paper says"
+        }
       }
     },
     "intended": {
       "type": "object",
-      "required": ["claim", "source", "question", "statement", "gap", "paragraphs", "claims", "what", "expected"],
+      "required": [
+        "claim",
+        "source",
+        "question",
+        "statement",
+        "gap",
+        "paragraphs",
+        "claims",
+        "what",
+        "expected"
+      ],
       "additionalProperties": false,
       "description": "an author claim with overclaims: true, planted on purpose",
       "properties": {
-        "claim": {"type": "string", "description": "plan claim id (C<n>) or world author-claim fact id"},
-        "source": {"enum": ["plan", "world"]},
-        "question": {"type": "string"},
-        "statement": {"type": "object"},
-        "gap": {"type": ["object", "null"]},
-        "paragraphs": {"type": "array", "items": {"type": "string"}},
+        "claim": {
+          "type": "string",
+          "description": "plan claim id (C<n>) or world author-claim fact id"
+        },
+        "source": {
+          "enum": [
+            "plan",
+            "world"
+          ]
+        },
+        "question": {
+          "type": "string"
+        },
+        "statement": {
+          "type": "object"
+        },
+        "gap": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "paragraphs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "claims": {
           "type": "array",
           "description": "reader claims inside the claim's spans that state the overclaim (not more)",
           "items": {
             "type": "object",
-            "required": ["claim", "paragraph", "matches"],
+            "required": [
+              "claim",
+              "paragraph",
+              "matches"
+            ],
             "additionalProperties": false,
             "properties": {
-              "claim": {"type": "string"},
-              "paragraph": {"type": "string"},
-              "matches": {"type": "string", "description": "which part of the statement it states, e.g. 'pooled change -27%'"}
+              "claim": {
+                "type": "string"
+              },
+              "paragraph": {
+                "type": "string"
+              },
+              "matches": {
+                "type": "string",
+                "description": "which part of the statement it states, e.g. 'pooled change -27%'"
+              }
             }
           }
         },
-        "what": {"type": "string"},
-        "expected": {"type": "object", "description": "the true statement: own direction, world study counts and pooled change, or best item"}
+        "what": {
+          "type": "string"
+        },
+        "expected": {
+          "type": "object",
+          "description": "the true statement: own direction, world study counts and pooled change, or best item"
+        }
       }
     }
   }

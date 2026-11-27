@@ -41,7 +41,15 @@ PROMPT = "verify_span_v1"
 PROMPT_FILE = Path(__file__).resolve().parent / "prompts" / f"{PROMPT}.md"
 SYSTEM = "You check whether one span of a paper states one given fact. Answer with one JSON object only."
 STEP = "verify-span"
-GATES = ("subject_named", "measure_named", "setting_fits", "numbers_match", "direction_fits")
+GATES = ("subject_named", "measure_named", "setting_fits", "numbers_match", "direction_fits", "cites_paper",
+         "stance_fits")
+STRICT_LEVELS = {"explicit", None}       # name gates bind only here; other levels leave names to the verifier
+STANCE_WORDS = {
+    "agrees": r"agree\w*|consistent with|in line with|confirm\w*|support\w*|matches|matching|corroborat\w*|"
+              r"echo\w*|replicat\w*|similar to|as (?:also )?(?:reported|found|shown) (?:by|in)",
+    "disagrees": r"disagree\w*|differ\w*|contrast\w*|contradict\w*|unlike|at odds|conflict\w*|dispute\w*|"
+                 r"challeng\w*|cannot confirm|does not hold|fails? to (?:confirm|replicate)|whereas|in contrast",
+}
 CITE = re.compile(r"\[(\d+(?:\s*[,;]\s*\d+)*)\]")
 TABLE_REF = re.compile(r"\bTables?\s+\d+")
 COUNT_PHRASE = re.compile(r"\b\d+\s+(?:of them\s+|studies\s+)?(?:improve|show no effect|worsen)\w*", re.I)
@@ -122,6 +130,8 @@ class Target:
     main: str | None = None                     # the label of the number that must be there ("value", "change")
     direction: dict[str, Any] | None = None     # claims: {"op", "direction" | "item", "better"}
     cite_no: int | None = None                  # citation facts: the reference number of the cited paper
+    stance: str | None = None                   # citation facts: agrees | disagrees | neutral
+    level: str | None = None                    # the planned difficulty level (name gates bind only on explicit)
     words: dict[str, str | None] = field(default_factory=dict)   # the fact in plain words, for the verifier
     problem: str | None = None                  # an id that is neither a world fact nor a plan claim
 
@@ -240,7 +250,7 @@ def target(span: dict[str, Any], paper: dict[str, Any], world: dict[str, Any], p
         t = Target("claim", sid, part, form)
         _claim_target(world, f["statement"], questions.get((f.get("questions") or [None])[0]), t)
         return t
-    t = Target(k, sid, part, form)
+    t = Target(k, sid, part, form, level=span.get("level") if form == "sentence" else "explicit")
     if k == "result":
         key = _subject_key(world, f["about"])
         subj = [f["about"][key]] + ([f["without"]] if f.get("without") else [])
@@ -291,6 +301,7 @@ def target(span: dict[str, Any], paper: dict[str, Any], world: dict[str, Any], p
     elif k == "citation":
         refs = {r["paper"]: r["number"] for r in paper.get("references", [])}
         t.cite_no = refs.get(f["cites"])
+        t.stance = f["stance"]
         t.subjects = []
         t.numbers = []
         cited = world["papers"].get(f["cites"], {})
@@ -331,19 +342,39 @@ def context(paper: dict[str, Any], span: dict[str, Any]) -> str:
 
 
 # ------------------------------------------------------------------ gates
-def _gate(name: str, ok: bool, detail: str) -> dict[str, Any]:
-    return {"name": name, "ok": bool(ok), "detail": detail}
+def _gate(name: str, ok: bool, detail: str, binding: bool = True) -> dict[str, Any]:
+    g = {"name": name, "ok": bool(ok), "detail": detail}
+    if not binding:
+        g["binding"] = False
+    return g
+
+
+def binding(g: dict[str, Any]) -> bool:
+    return g.get("binding", True)
+
+
+def stances(text: str) -> set[str]:
+    """Stance words in a citation span: agrees, disagrees (a negated agree word reads as disagrees)."""
+    t = norm_text(text)
+    out = set()
+    for kind, pat in STANCE_WORDS.items():
+        for m in re.finditer(rf"\b(?:{pat})\b", t, re.I):
+            before = " ".join(t[:m.start()].split()[-3:])
+            neg = bool(NEGATION.search(before))
+            out.add(("disagrees" if kind == "agrees" else "agrees") if neg else kind)
+    return out
 
 
 def _and(xs: list[str]) -> str:
     return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
 
 
-def number_hits(text: str, names: Names) -> list[str]:
+def number_hits(text: str, names: Names, keep_names: bool = False) -> list[str]:
     """The raw numbers in text, as printed: entity names that hold digits ("16-core server"), citation brackets
-    ("[2]") and table references ("Table 1") are blanked first."""
+    ("[2]") and table references ("Table 1") are blanked first. keep_names: name digits stay (a number inside a
+    name still counts for its own fact: "the 24-core VM has 24 cores" states cores = 24)."""
     t = norm_text(text).replace("\\|", " |")
-    for rx in (names.digit_names, CITE, TABLE_REF):
+    for rx in ((CITE, TABLE_REF) if keep_names else (names.digit_names, CITE, TABLE_REF)):
         if rx is not None:
             t = rx.sub(lambda m: " " * len(m.group()), t)
     return [t[a:b].lstrip("-") for a, b, _ in numbers_in(t)]
@@ -415,21 +446,33 @@ def gates(span: dict[str, Any], paper: dict[str, Any], world: dict[str, Any], pl
     found = names.found(seen_text)
     ids = [e for e, _ in found]
     out = []
-    # subject_named
+    strict = t.level in STRICT_LEVELS
+    # citations: the cited paper and the stance, by code
     if t.kind == "citation":
         cited = [int(x) for m in CITE.finditer(text) for x in re.split(r"\s*[,;]\s*", m.group(1))]
         ok = t.cite_no is not None and t.cite_no in cited
-        out.append(_gate("subject_named", ok, f"cites [{t.cite_no}]" if ok else
+        out.append(_gate("cites_paper", ok, f"cites [{t.cite_no}]" if ok else
                          f"the span does not hold the reference [{t.cite_no}] of the cited paper"
                          + (f" (it holds {', '.join(f'[{c}]' for c in cited)})" if cited else "")))
-    elif t.subjects is not None:
+        found_st = stances(text)
+        if t.stance == "neutral":
+            out.append(_gate("stance_fits", not found_st, "no agree or disagree words, as planned (neutral)"
+                             if not found_st else f"reads as {_and(sorted(found_st))}; planned: neutral"))
+        elif found_st == {t.stance}:
+            out.append(_gate("stance_fits", True, f"reads as {t.stance}, as planned"))
+        elif found_st:
+            out.append(_gate("stance_fits", False, f"reads as {_and(sorted(found_st))}; planned: {t.stance}"))
+        # no stance words for an agrees/disagrees citation: no gate, the verifier judges the stance
+        return out
+    # subject_named (binding on explicit facts and claims; advisory on other levels)
+    if t.subjects is not None:
         missing = [s for s in t.subjects if s not in ids]
         want = [_name(world, s) for s in t.subjects]
         if not t.subjects:
             out.append(_gate("subject_named", False, "the fact's subject is not an entity of the world"))
         elif missing:
             out.append(_gate("subject_named", False, f"no name or alias of {_and([_name(world, s) for s in missing])}"
-                             f" in the span"))
+                             f" in the span" + ("" if strict else f" (advisory: the fact is {t.level})"), strict))
         else:
             out.append(_gate("subject_named", True, f"names {_and(want)}"))
     # measure_named
@@ -439,7 +482,9 @@ def gates(span: dict[str, Any], paper: dict[str, Any], world: dict[str, Any], pl
         mname = _name(world, t.measure)
         if t.measure not in ids:
             out.append(_gate("measure_named", False, f"no name or alias of {mname} in the span"
-                             + (f"; it names {_and([_name(world, e) for e in others])}" if others else "")))
+                             + (f"; it names {_and([_name(world, e) for e in others])}" if others else "")
+                             + ("" if strict or others else f" (advisory: the fact is {t.level})"),
+                             strict or bool(others)))
         elif others:
             out.append(_gate("measure_named", False, f"names {mname} but also {_and([_name(world, e) for e in others])}"))
         else:
@@ -460,13 +505,14 @@ def gates(span: dict[str, Any], paper: dict[str, Any], world: dict[str, Any], pl
     # numbers_match
     if t.numbers is not None:
         raws = number_hits(text, names)
+        with_names = number_hits(text, names, keep_names=True)
         bad = [r for r in raws if not any(matches(r, n) for n in t.numbers)]
         main = next((n for n in t.numbers if n.label == t.main), None)
         listed = ", ".join(f"{n.label} {_fmt(n)}" for n in t.numbers) or "none"
         if bad:
             out.append(_gate("numbers_match", False, f"{_and(bad)} {'is' if len(bad) == 1 else 'are'} not "
                              f"{'a number' if len(bad) == 1 else 'numbers'} of {t.fid} (its numbers: {listed})"))
-        elif main is not None and not any(matches(r, main) for r in raws):
+        elif main is not None and not any(matches(r, main) for r in with_names):
             out.append(_gate("numbers_match", False, f"the {main.label} of {t.fid} ({_fmt(main)}) is not in the span"))
         elif raws:
             out.append(_gate("numbers_match", True, f"{_and(raws)} as in the world"))
@@ -537,20 +583,23 @@ WHAT = {"subject": "its subject", "measure": "its measure", "value": "its value"
 
 
 def decide(gs: list[dict[str, Any]], answer: dict[str, Any] | None, span: str, asked: bool,
-           problem: str | None = None) -> tuple[str, list[str]]:
+           problem: str | None = None, kind: str | None = None) -> tuple[str, list[str]]:
     """(verdict, reasons): the rule of docs/verdicts.md."""
     if problem:
         return "unclear", [problem]
-    bad = [g for g in gs if not g["ok"]]
+    bad = [g for g in gs if not g["ok"] and binding(g)]
     if bad:
         return "failed", [f"{g['name'].replace('_', ' ')}: {g['detail']}" for g in bad]
+    if kind == "citation" and not asked:
+        return "verified", []                    # cited paper and stance settled by code
     if not asked or answer is None:
         return "unclear", ["the verifier gave no valid answer"]
-    reasons = [f"the verifier says the span does not state {WHAT[k]}" for k in ("subject", "measure", "value")
-               if answer[k] == "no"]
+    fields = ("value",) if kind == "citation" else ("subject", "measure", "value")
+    what = {"value": "its stance"} if kind == "citation" else WHAT
+    reasons = [f"the verifier says the span does not state {what[k]}" for k in fields if answer[k] == "no"]
     if reasons:
         return "failed", reasons
-    reasons = [f"the verifier is unsure whether the span states {WHAT[k]}" for k in ("subject", "measure", "value")
+    reasons = [f"the verifier is unsure whether the span states {what[k]}" for k in fields
                if answer[k] == "unclear"]
     if not evidence_in(answer.get("evidence"), span):
         reasons.append("the verifier's evidence is not found inside the span" if answer.get("evidence")
@@ -568,24 +617,54 @@ def verify(paper: dict[str, Any], world: dict[str, Any], plan: dict[str, Any], c
     attempts = {p["id"]: p.get("attempt", 1) for p in paper.get("paragraphs", [])}
     spans = [s for s in paper.get("spans", []) if s["kind"] in ("fact", "claim")]
 
-    def one(span: dict[str, Any]) -> dict[str, Any]:
-        t = target(span, paper, world, plan)
-        gs = gates(span, paper, world, plan, names, t)
-        text = span_text(paper, span)
-        asked = not t.problem and all(g["ok"] for g in gs)
+    def ask(t: Target, item: dict[str, Any]) -> dict[str, Any] | None:
+        return caller("verifier", f"{STEP}:{paper['paper']}", SYSTEM, render(item), schema)
+
+    def one(group: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """One fact or claim: a whole span, or every part of a distributed fact together. Each part keeps its own
+        gates; a binding gate failed in any part fails the fact; the model sees all parts at once."""
+        parts = [(s, target(s, paper, world, plan)) for s in group]
+        gss = [gates(s, paper, world, plan, names, t) for s, t in parts]
+        texts = [span_text(paper, s) for s, _ in parts]
+        problem = next((t.problem for _, t in parts if t.problem), None)
+        t0 = parts[0][1]
+        all_gates = [g for gs in gss for g in gs]
+        binding_ok = all(g["ok"] or not binding(g) for g in all_gates)
+        if t0.kind == "citation":
+            asked = not problem and binding_ok and not any(g["name"] == "stance_fits" for g in all_gates)
+        else:
+            asked = not problem and binding_ok
         answer = None
         if asked:
-            answer = caller("verifier", f"{STEP}:{paper['paper']}", SYSTEM, render(model_input(span, paper, t)),
-                            schema)
-        verdict, reasons = decide(gs, answer, text, asked, t.problem)
-        return {"span": {k: span.get(k) for k in ("kind", "id", "part", "paragraph", "start", "end")},
-                "gates": gs, "model": answer, "verdict": verdict, "reasons": reasons,
-                "attempt": attempts.get(span["paragraph"], 1)}
+            if len(parts) > 1:
+                whole = target({**group[0], "part": None}, paper, world, plan)
+                item = model_input({**group[0], "part": None}, paper, whole)
+                item["part"] = f"all {len(parts)} parts of one fact, read together"
+                item["span"] = " … ".join(texts)
+                item["paragraph"] = "\n\n".join(dict.fromkeys(context(paper, s) for s, _ in parts))
+                item["other_part"] = None
+            else:
+                item = model_input(group[0], paper, t0)
+            answer = ask(t0, item)
+        joined = " … ".join(texts)
+        verdict, reasons = decide(all_gates, answer, joined, asked, problem, t0.kind)
+        return [{"span": {k: s.get(k) for k in ("kind", "id", "part", "paragraph", "start", "end")},
+                 "gates": gs, "model": answer, "verdict": verdict, "reasons": reasons,
+                 "attempt": attempts.get(s["paragraph"], 1)} for (s, _), gs in zip(parts, gss)]
+
+    groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for s in spans:
+        # parts of one distributed fact form one group; claim copies in several paragraphs stay separate
+        key = (s["id"], "parts") if s.get("part") else (s["id"], f"{s['paragraph']}:{s['start']}")
+        groups.setdefault(key, []).append(s)
+    ordered = [sorted(g, key=lambda s: s.get("part") or 0) for g in groups.values()]
+    done = llm.pmap(one, ordered, workers=role.max_parallel)
+    by_pos = {(v["span"]["paragraph"], v["span"]["start"]): v for vs in done for v in vs}
 
     out = {"format": FORMAT, "paper": paper["paper"],
            "verifier": {"provider": role.provider, "model": role.model, "prompt": PROMPT},
            "notes": list(dict.fromkeys([*(notes or []), *caller.s.notes])),
-           "verdicts": llm.pmap(one, spans, workers=role.max_parallel)}
+           "verdicts": [by_pos[(s["paragraph"], s["start"])] for s in spans]}
     errs = formats.validate(out, "verdicts")
     if errs:
         raise ValueError(f"verdicts of {paper['paper']} do not follow verdicts.schema.json: {errs[:3]}")

@@ -79,6 +79,17 @@ def cmd_build(path: str, cfg: str = "config.yaml", out: str | None = None) -> in
     return 0 if r["papers"]["ok"] == r["papers"]["planned"] else 1
 
 
+def cmd_reverify(path: str, cfg: str = "config.yaml", out: str | None = None) -> int:
+    from pathlib import Path
+
+    from paperbuilder import build
+    data, s = _load(path, cfg)
+    dest = Path(out or Path("runs") / str(data["dataset"]))
+    build.reverify(data, s, dest)
+    print(f"verified again (no new writing) -> {dest / 'report.html'}; the old report is report.before.json")
+    return 0
+
+
 def later(name: str, phase: int):
     def run(path: str) -> int:
         code = cmd_lint(path)
@@ -93,6 +104,7 @@ COMMANDS = {
     "solve": ("find facts that make every answer true, and check them", cmd_solve),
     "estimate": ("estimate model calls, tokens and cost of a build", cmd_estimate),
     "build": ("build the papers and the report", cmd_build),
+    "reverify": ("verify a finished build again, without writing anything new", cmd_reverify),
     "report": ("write report.html for a finished build", later("report", 6)),
 }
 
@@ -104,11 +116,11 @@ def main(argv: list[str] | None = None) -> int:
     for name, (help_, _) in COMMANDS.items():
         sp = sub.add_parser(name, help=help_)
         sp.add_argument("input", help="the input file, e.g. examples/caching-demo.yaml")
-        if name in ("estimate", "build"):
+        if name in ("estimate", "build", "reverify"):
             sp.add_argument("--config", default="config.yaml", help="model roles (see config.example.yaml)")
             sp.add_argument("--out", default=None, help="output folder (default runs/<dataset>)")
     a = ap.parse_args(argv)
-    if a.command in ("estimate", "build"):
+    if a.command in ("estimate", "build", "reverify"):
         return COMMANDS[a.command][1](a.input, a.config, a.out)
     return COMMANDS[a.command][1](a.input)
 

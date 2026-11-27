@@ -54,7 +54,8 @@ def test_control_files_follow_the_reader_claims_schema():
 def test_example_reader_claims_have_no_contradictions():
     res = run(*demo())
     assert res["findings"] == [] and res["intended"] == []
-    assert res["counts"] == {"claims": 6, "judged": 4, "unmatched": 0, "not_judged": 2, "findings": 0,
+    assert res["counts"] == {"claims": 6, "judged": 4, "linked": 6, "linked_by": {"words": 6}, "unmatched": 0,
+                             "not_judged": 2, "findings": 0,
                              "intended": 0}
     assert {u["claim"] for u in res["unjudged"]} == {"P1-setup-1-c1", "P1-concl-1-c2"}     # nothing to check
 
@@ -95,11 +96,34 @@ def test_value_within_printed_precision_passes():
 def test_claim_with_no_world_entity_is_not_judged():
     p, rc = demo()
     c = next(c for c in rc["claims"] if c["id"] == "P1-res-1-c1")
-    c.update(subject="the proposed policy", entities=[], value=99.0)
+    c.update(subject="the proposed policy", entities=[], value=99.0, spans=[], addition=True)   # outside every span
     res = run(p, rc)
     assert res["findings"] == []
     assert {"claim": "P1-res-1-c1", "reason": "no world entity"} in res["unjudged"]
     assert res["counts"]["unmatched"] == 1
+
+
+def test_claim_inside_a_planted_span_is_linked_by_the_plan():
+    """'the proposed policy' inside R1's span names nothing, but the plan says R1 is about AdaptiveCache: the claim
+    is linked to it, so a wrong number there is caught."""
+    p, rc = demo()
+    c = next(c for c in rc["claims"] if c["id"] == "P1-res-1-c1")
+    c.update(subject="the proposed policy", entities=[], value=99.0)
+    res = run(p, rc)
+    assert [f["kind"] for f in res["findings"]] == ["world_value"] and res["findings"][0]["found"] == 99.0
+    assert res["counts"]["linked_by"].get("plan") == 1
+
+
+def test_citation_claim_is_linked_to_the_cited_paper():
+    p, rc = demo()
+    p = {**p, "references": [{"number": 2, "paper": "P2"}]}
+    c = next(c for c in rc["claims"] if c["id"] == "P1-setup-1-c1")
+    new_quote = c["quote"][:-3] + "[2]"                       # same length: every position stays
+    p["text"] = p["text"][:c["start"]] + new_quote + p["text"][c["end"]:]
+    c.update(kind="citation", subject="[2]", entities=[], spans=[], quote=new_quote)
+    res = run(p, rc)
+    u = next(u for u in res["unjudged"] if u["claim"] == "P1-setup-1-c1")
+    assert u["reason"].startswith("citation of P2") and res["counts"]["linked_by"].get("citation") == 1
 
 
 def test_claim_whose_quote_was_not_found_is_not_judged():

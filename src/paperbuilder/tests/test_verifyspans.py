@@ -87,8 +87,12 @@ def failed_gates(v):
 
 
 # ------------------------------------------------------------------ the example paper
+R2_UNSURE = ("53.7", {"subject": "yes", "measure": "unclear", "value": "yes", "evidence": "needed 53.7 ms"})
+R2_NO = ("53.7", {"subject": "yes", "measure": "no", "value": "yes", "evidence": "x"})
+
+
 def test_example_paper_matches_the_documented_verdicts(tmp_path):
-    out = V.verify(P1, WORLD, PLANS["P1"], caller(tmp_path, script()))
+    out = V.verify(P1, WORLD, PLANS["P1"], caller(tmp_path, script([R2_UNSURE])))
     assert formats.validate(out, "verdicts") == []
     assert out["verifier"] == {"provider": "fake", "model": "judge", "prompt": "verify_span_v1"}
     assert out["notes"] == []
@@ -100,16 +104,26 @@ def test_example_paper_matches_the_documented_verdicts(tmp_path):
     r1, r2 = verdict(out, "R1"), verdict(out, "R2")
     assert [g["name"] for g in r1["gates"]] == ["subject_named", "measure_named", "setting_fits", "numbers_match"]
     assert gate(r1, "numbers_match")["detail"] == "26.9, 2.2 and 5 as in the world"
-    assert gate(r2, "measure_named")["detail"] == "no name or alias of p99 latency in the span"
-    assert r2["model"] is None and r2["reasons"]                      # a gate failed: the model is not asked
+    # R2 is planned as paraphrased: its missing measure name is advisory, so the verifier decides
+    g = gate(r2, "measure_named")
+    assert g["detail"] == "no name or alias of p99 latency in the span (advisory: the fact is paraphrased)"
+    assert g["binding"] is False and r2["model"] is not None and r2["verdict"] == "unclear"
     assert verdict(out, "C1", paragraph="concl-1")["verdict"] == "verified"
 
 
-def test_only_spans_that_pass_every_gate_reach_the_model(tmp_path):
+def test_only_spans_that_pass_every_binding_gate_reach_the_model(tmp_path):
     seen = []
     V.verify(P1, WORLD, PLANS["P1"], caller(tmp_path, script(seen=seen)))
-    assert sorted(x["span"] for x in seen) == sorted(
-        P1["text"][s["start"]:s["end"]] for s in P1["spans"] if s["id"] != "R2")
+    assert sorted(x["span"] for x in seen) == sorted(P1["text"][s["start"]:s["end"]] for s in P1["spans"])
+    # an explicit fact without its measure name fails the binding gate and never reaches the model
+    seen.clear()
+    bad = edit(P1, "AdaptiveCache reached a p99 latency of", "AdaptiveCache reached")
+    out = V.verify(bad, WORLD, PLANS["P1"], caller(tmp_path, script(seen=seen)))
+    r1 = verdict(out, "R1")
+    assert r1["verdict"] == "failed" and r1["model"] is None and "measure_named" in failed_gates(r1)
+    assert not any(x["span"].startswith("AdaptiveCache reached") for x in seen)
+    seen.clear()
+    V.verify(P1, WORLD, PLANS["P1"], caller(tmp_path / "again", script(seen=seen)))
     r1 = next(x for x in seen if x["span"].startswith("AdaptiveCache reached"))
     assert r1["fact"] == {"subject": "AdaptiveCache", "measure": "p99 latency",
                           "setting": "CDN edge trace, 16-core server",
@@ -253,7 +267,10 @@ def test_kinds_parts_tables_citations_and_setup(tmp_path):
     part1, part2 = verdict(out, "R13", 1), verdict(out, "R13", 2)
     assert names(part1) == ["subject_named", "setting_fits", "numbers_match"]
     assert names(part2) == ["measure_named", "setting_fits", "numbers_match"]
-    assert part2["verdict"] == "failed"                 # "reached only 846 req/s": the unit is not the measure
+    # the parts are judged together: one model call on both texts; part 2's missing measure name is advisory
+    assert part1["verdict"] == part2["verdict"] == "verified" and gate(part2, "measure_named")["binding"] is False
+    both = [x for x in seen if x["part"] == "all 2 parts of one fact, read together"]
+    assert len(both) == 1 and " … " in both[0]["span"] and "846 req/s" in both[0]["span"]
     f1 = verdict(out, "F1")                             # setup, a fraction printed as a percent: "90%"
     assert names(f1) == ["subject_named", "numbers_match"] and f1["verdict"] == "verified"
     row = verdict(out, "R9")                            # a table row: names from its caption and header too
@@ -263,8 +280,7 @@ def test_kinds_parts_tables_citations_and_setup(tmp_path):
     assert r11["verdict"] == "verified"
     tab = next(x for x in seen if "1,683" in x["span"])
     assert tab["paragraph"].startswith("**Table 1.** Throughput") and "| Policy |" in tab["paragraph"]
-    p1_part = next(x for x in seen if x["part"] == "part 1 of 2")
-    assert p1_part["fact"]["value"].startswith("not in this part") and "846 req/s" in p1_part["other_part"]
+    assert not any(x["part"] in ("part 1 of 2", "part 2 of 2") for x in seen)
     bad = edit(p5, "| 1,588 | 52 |", "| 1,588 | 55 |")
     assert failed_gates(verdict(V.verify(bad, WORLD, PLANS["P5"], caller(tmp_path, script())), "R10")) == [
         "numbers_match"]
@@ -272,12 +288,34 @@ def test_kinds_parts_tables_citations_and_setup(tmp_path):
 
 def test_citation_needs_its_own_reference(tmp_path):
     p2 = k_paper("P2")
-    out = V.verify(p2, WORLD, PLANS["P2"], caller(tmp_path, script()))
-    v = verdict(out, "F2")
-    assert [g["name"] for g in v["gates"]] == ["subject_named", "numbers_match"] and v["verdict"] == "verified"
+    seen = []
+    out = V.verify(p2, WORLD, PLANS["P2"], caller(tmp_path, script(seen=seen)))
+    v = verdict(out, "F2")                               # neutral citation: settled by code, no model call
+    assert [g["name"] for g in v["gates"]] == ["cites_paper", "stance_fits"] and v["verdict"] == "verified"
+    assert v["model"] is None and not any("[2]" in x["span"] and "authors" in x["span"] for x in seen)
     bad = edit(p2, "by its authors [2]", "by its authors [1]")
     v = verdict(V.verify(bad, WORLD, PLANS["P2"], caller(tmp_path, script())), "F2")
-    assert failed_gates(v) == ["subject_named"] and "[2]" in gate(v, "subject_named")["detail"]
+    assert failed_gates(v) == ["cites_paper"] and "[2]" in gate(v, "cites_paper")["detail"]
+
+
+def test_citation_stance_by_code_then_model():
+    import copy as _c
+    w = _c.deepcopy(WORLD)
+    f2 = next(f for f in w["facts"] if f["id"] == "F2")
+    p2 = k_paper("P2")
+    span = next(s for s in p2["spans"] if s["id"] == "F2")
+    text = p2["text"][span["start"]:span["end"]]
+    for stance, sentence, want in [("agrees", "consistent with", "ok"), ("disagrees", "agrees with", "fail"),
+                                   ("disagrees", "does not agree with", "ok"), ("agrees", "", "none")]:
+        f2["stance"] = stance
+        new = edit(p2, text, f"{text} {sentence}".strip()) if sentence else p2
+        sp = next(s for s in new["spans"] if s["id"] == "F2")
+        gs = V.gates(sp, new, w, PLANS["P2"])
+        st = [g for g in gs if g["name"] == "stance_fits"]
+        if want == "none":
+            assert st == []                              # no stance words: the verifier judges the stance
+        else:
+            assert st and st[0]["ok"] == (want == "ok"), (stance, sentence, st)
 
 
 def test_all_fake_writer_papers_pass(tmp_path):
@@ -406,7 +444,7 @@ def test_rates_on_a_hand_checked_set():
 
 # ------------------------------------------------------------------ hand labels
 def test_export_labels_and_agreement(tmp_path):
-    out = V.verify(P1, WORLD, PLANS["P1"], caller(tmp_path, script([("53.7", YES | {"evidence": "x"})])))
+    out = V.verify(P1, WORLD, PLANS["P1"], caller(tmp_path, script([R2_NO])))
     path = tmp_path / "labels.csv"
     info = V.export_labels([out], [P1], path, world=WORLD, plans=PLAN_LIST)
     assert info["rows"] == 4 and info["key"] is None
@@ -416,7 +454,7 @@ def test_export_labels_and_agreement(tmp_path):
     assert r1["span"] == P1["text"][551:620] and r1["verdict"] == "verified"
     assert r1["fact_in_words"] == ("subject: AdaptiveCache; measure: p99 latency; setting: CDN edge trace, 16-core "
                                    "server; value: 26.9 ms (standard deviation 2.2 ms, over 5 runs)")
-    # verdicts: C1 verified, R1 verified, R2 failed (gate), C1 verified; labels: yes, yes, yes, no
+    # verdicts: C1 verified, R1 verified, R2 failed (model: measure no), C1 verified; labels: yes, yes, yes, no
     for r, lab in zip(rows, ["yes", "yes", "yes", "no"]):
         r["label"] = lab
     with path.open("w", newline="", encoding="utf-8") as fh:
@@ -438,7 +476,7 @@ def test_blind_labels_and_kappa():
 
 
 def test_blind_export_hides_the_verdict(tmp_path):
-    out = V.verify(P1, WORLD, PLANS["P1"], caller(tmp_path, script()))
+    out = V.verify(P1, WORLD, PLANS["P1"], caller(tmp_path, script([R2_NO])))
     path = tmp_path / "blind.csv"
     info = V.export_labels([out], [P1], path, world=WORLD, plans=PLAN_LIST, blind=True)
     rows = list(csv.DictReader(path.open(encoding="utf-8")))
@@ -452,3 +490,21 @@ def test_blind_export_hides_the_verdict(tmp_path):
         w.writerows(rows)
     a = V.agreement(path)
     assert a["unlabeled"] == 1 and a["scored"] == 3 and a["agree"] == 3 and a["kappa"] == 1.0
+
+
+def test_number_inside_a_name_counts_for_its_own_fact():
+    """'the 24-core VM has 24 cores in total': the alias '24 cores' holds the setup value; it still counts."""
+    w = copy.deepcopy(WORLD)
+    w["entities"]["new:condition:x"] = {"id": "new:condition:x", "kind": "condition", "name": "24-core VM",
+                                        "aliases": ["24 cores"], "fields": {"cores": 24}, "new": True}
+    w["facts"].append({"id": "F99", "kind": "setup", "role": "background", "questions": [],
+                       "entity": "new:condition:x", "field": "cores", "value": 24})
+    text = "the 24-core VM has 24 cores in total"
+    span = {"kind": "fact", "id": "F99", "part": None, "paragraph": "setup-1", "start": 0, "end": len(text),
+            "form": "sentence", "level": "explicit"}
+    paper = {"paper": "P1", "text": text, "spans": [span], "references": [],
+             "paragraphs": [{"id": "setup-1", "section": "experimental_setup", "start": 0, "end": len(text)}]}
+    g = gate({"gates": V.gates(span, paper, w, PLANS["P1"])}, "numbers_match")
+    assert g["ok"], g
+    wrong = {**paper, "text": "the 24-core VM has 32 cores in total"}
+    assert not gate({"gates": V.gates(span, wrong, w, PLANS["P1"])}, "numbers_match")["ok"]

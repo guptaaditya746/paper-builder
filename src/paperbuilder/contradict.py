@@ -25,7 +25,7 @@ import copy
 import json
 import math
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -184,6 +184,8 @@ class _Paper:
         self.unjudged: list[dict[str, Any]] = []
         self.judged: set[str] = set()
         self.intended_ids: set[str] = set()
+        self.linked: dict[str, str] = {}          # claim id -> how it was linked: words | plan | citation
+        self.refs = {r["number"]: r["paper"] for r in paper.get("references", [])}
         self.placed = {pl["fact"]: g["id"] for s in (plan or {}).get("sections", []) for g in s["paragraphs"]
                        for pl in g["placements"]}
 
@@ -213,7 +215,8 @@ class _Paper:
             reasons[u["reason"]] += 1
         return {
             "format": FORMAT, "paper": self.pid, "notes": notes,
-            "counts": {"claims": n_claims, "judged": len(self.judged),
+            "counts": {"claims": n_claims, "judged": len(self.judged), "linked": len(self.linked),
+                       "linked_by": dict(Counter(self.linked.values())),
                        "unmatched": reasons["no world entity"], "not_judged": len(self.unjudged),
                        "findings": len(self.findings), "intended": sum(len(i["claims"]) for i in self.intended)},
             "findings": [{k: f[k] for k in ("id", "kind", "severity", "papers", "paragraphs", "claims", "spans",
@@ -323,8 +326,18 @@ class _Paper:
             self._skip(c, "quote not at its place in the paper")
             return None
         r = Resolved(self.W, c)
-        if r.main is None:
-            self._skip(c, "no world entity")
+        if r.main is not None:
+            self.linked[c["id"]] = "words"
+        elif self._plan_link(r, c):
+            self.linked[c["id"]] = "plan"
+        else:
+            cited = [self.refs[int(n)] for n in re.findall(r"\[(\d+)\]", c["quote"]) if int(n) in self.refs]
+            if cited:
+                self.linked[c["id"]] = "citation"
+                self._skip(c, f"citation of {', '.join(dict.fromkeys(cited))}: its stance is checked by the span "
+                              "verifier, not here")
+            else:
+                self._skip(c, "no world entity")
             return None
         did = False
         n = len(self.findings)
@@ -338,6 +351,34 @@ class _Paper:
         elif not any(u["claim"] == c["id"] for u in self.unjudged):
             self._skip(c, "nothing to check")
         return r
+
+    def _plan_link(self, r: Resolved, c: dict[str, Any]) -> bool:
+        """A claim wholly inside one planted result or comparison span names its subject only by reference ("the
+        approach introduced in the setup section"): the plan says which fact the span states, so the claim takes
+        that fact's subject, and its measure and setting where the claim names none."""
+        if c.get("addition") or not c["spans"]:
+            return False
+        subjects, facts = set(), []
+        for sid in c["spans"]:
+            f = self.W.facts.get(sid.split("#")[0])
+            if f is None:
+                continue
+            r0 = self.W.facts.get(f["results"][0]) if f["kind"] == "comparison" else f
+            if r0 is None or r0["kind"] != "result":
+                continue
+            key = next((k for k in self.W.about_kinds if k in r0["about"]), None)
+            if key:
+                subjects.add(r0["about"][key])
+                facts.append((r0, key))
+        if len(subjects) != 1:
+            return False
+        r0, key = facts[0]
+        r.main = r0["about"][key]
+        if r.measure is None:
+            r.measure = r0["measure"]
+        if not r.settings:
+            r.settings = {self.W.kind(v): {v} for k, v in r0["about"].items() if k != key and v in self.W.ents}
+        return True
 
     def _intents(self, c: dict[str, Any]) -> list[dict[str, Any]]:
         return [self.intent[s] for s in c["spans"] if s in self.intent]
@@ -718,7 +759,10 @@ def rates(results: list[dict[str, Any]], papers: list[dict[str, Any]]) -> dict[s
                      "papers": _rate(sum(1 for r in results if r["intended"]), n)},
         "reader_claims": {"total": claims,
                           "judged": _rate(sum(r["counts"]["judged"] for r in results), claims),
-                          "unmatched": _rate(sum(r["counts"]["unmatched"] for r in results), claims)},
+                          "unmatched": _rate(sum(r["counts"]["unmatched"] for r in results), claims),
+                          "linked": _rate(sum(r["counts"].get("linked", 0) for r in results), claims),
+                          "linked_by": dict(sum((Counter(r["counts"].get("linked_by", {})) for r in results),
+                                                Counter()))},
     }
 
 

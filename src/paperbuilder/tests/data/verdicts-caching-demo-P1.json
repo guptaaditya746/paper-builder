@@ -67,7 +67,8 @@
     {
      "name": "measure_named",
      "ok": false,
-     "detail": "no name or alias of p99 latency in the span"
+     "detail": "no name or alias of p99 latency in the span (advisory: the fact is paraphrased)",
+     "binding": false
     },
     {
      "name": "setting_fits",
@@ -80,10 +81,15 @@
      "detail": "53.7 and 3.2 as in the world"
     }
    ],
-   "model": null,
-   "verdict": "failed",
+   "model": {
+    "subject": "yes",
+    "measure": "unclear",
+    "value": "yes",
+    "evidence": "needed 53.7 ms"
+   },
+   "verdict": "unclear",
    "reasons": [
-    "the span does not name its measure (p99 latency): 'needed 53.7 ms' leaves it to the sentence before"
+    "the verifier is unsure whether the span states its measure"
    ],
    "attempt": 1
   },
