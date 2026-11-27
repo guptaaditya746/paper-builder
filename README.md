@@ -94,6 +94,7 @@ The one planted overclaim is listed as intended, not as an error.
 
 - `docs/overview.md`: the whole tool on one page, with diagrams
 - `docs/ops.md`: the answer types, with examples
+- `docs/length.md`: paper length in pages, section word budgets from 250 real CS papers
 - `docs/studies.md`, `docs/verifyspans.md`, `docs/contradictions.md`: how claims are checked
 - `docs/variants.md`, `docs/export-thesis-seed.md`, `docs/realism.md`: variants, export, realism
 - `docs/origin.md`: code copied from paper-factory and thesis-scorer
