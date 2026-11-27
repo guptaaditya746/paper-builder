@@ -1,0 +1,669 @@
+[
+ {
+  "format": "paperbuilder.plan/1",
+  "paper": "P1",
+  "sections": [
+   {
+    "name": "abstract",
+    "paragraphs": [
+     {
+      "id": "abs-1",
+      "placements": []
+     }
+    ]
+   },
+   {
+    "name": "introduction",
+    "paragraphs": [
+     {
+      "id": "intro-1",
+      "placements": []
+     }
+    ]
+   },
+   {
+    "name": "experimental_setup",
+    "paragraphs": [
+     {
+      "id": "setup-1",
+      "placements": []
+     }
+    ]
+   },
+   {
+    "name": "results",
+    "paragraphs": [
+     {
+      "id": "res-1",
+      "placements": [
+       {
+        "fact": "R1",
+        "form": "sentence",
+        "level": "explicit",
+        "questions": [
+         "q1"
+        ]
+       },
+       {
+        "fact": "R2",
+        "form": "sentence",
+        "level": "paraphrased",
+        "questions": [
+         "q1"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "conclusion",
+    "paragraphs": [
+     {
+      "id": "concl-1",
+      "placements": []
+     }
+    ]
+   }
+  ],
+  "author_claims": [
+   {
+    "id": "C1",
+    "question": "q1",
+    "statement": {
+     "op": "compare",
+     "direction": "improves"
+    },
+    "overclaims": false,
+    "paragraphs": [
+     "abs-1",
+     "concl-1"
+    ]
+   }
+  ]
+ },
+ {
+  "format": "paperbuilder.plan/1",
+  "paper": "P2",
+  "sections": [
+   {
+    "name": "abstract",
+    "paragraphs": [
+     {
+      "id": "abs-1",
+      "placements": []
+     }
+    ]
+   },
+   {
+    "name": "introduction",
+    "paragraphs": [
+     {
+      "id": "intro-1",
+      "placements": []
+     }
+    ]
+   },
+   {
+    "name": "related_work",
+    "paragraphs": [
+     {
+      "id": "rw-1",
+      "placements": [
+       {
+        "fact": "F2",
+        "form": "sentence",
+        "level": "explicit",
+        "questions": []
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "experimental_setup",
+    "paragraphs": [
+     {
+      "id": "setup-1",
+      "placements": [
+       {
+        "fact": "R4",
+        "form": "sentence",
+        "level": "distributed",
+        "questions": [
+         "q1"
+        ],
+        "part": 1
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "results",
+    "paragraphs": [
+     {
+      "id": "res-1",
+      "placements": [
+       {
+        "fact": "R3",
+        "form": "sentence",
+        "level": "explicit",
+        "questions": [
+         "q1"
+        ]
+       },
+       {
+        "fact": "R4",
+        "form": "sentence",
+        "level": "distributed",
+        "questions": [
+         "q1"
+        ],
+        "part": 2
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "conclusion",
+    "paragraphs": [
+     {
+      "id": "concl-1",
+      "placements": []
+     }
+    ]
+   }
+  ],
+  "author_claims": [
+   {
+    "id": "C1",
+    "question": "q1",
+    "statement": {
+     "op": "compare",
+     "direction": "improves"
+    },
+    "overclaims": false,
+    "paragraphs": [
+     "concl-1"
+    ]
+   }
+  ]
+ },
+ {
+  "format": "paperbuilder.plan/1",
+  "paper": "P3",
+  "sections": [
+   {
+    "name": "abstract",
+    "paragraphs": [
+     {
+      "id": "abs-1",
+      "placements": []
+     }
+    ]
+   },
+   {
+    "name": "introduction",
+    "paragraphs": [
+     {
+      "id": "intro-1",
+      "placements": []
+     }
+    ]
+   },
+   {
+    "name": "results",
+    "paragraphs": [
+     {
+      "id": "res-1",
+      "placements": [
+       {
+        "fact": "R5",
+        "form": "sentence",
+        "level": "explicit",
+        "questions": [
+         "q1"
+        ]
+       }
+      ]
+     },
+     {
+      "id": "res-2",
+      "placements": [
+       {
+        "fact": "R6",
+        "form": "sentence",
+        "level": "complex",
+        "questions": [
+         "q1"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "limitations",
+    "paragraphs": [
+     {
+      "id": "lim-1",
+      "placements": []
+     }
+    ]
+   },
+   {
+    "name": "conclusion",
+    "paragraphs": [
+     {
+      "id": "concl-1",
+      "placements": []
+     }
+    ]
+   }
+  ],
+  "author_claims": [
+   {
+    "id": "C1",
+    "question": "q1",
+    "statement": {
+     "op": "compare",
+     "direction": "improves"
+    },
+    "overclaims": false,
+    "paragraphs": [
+     "abs-1",
+     "concl-1"
+    ]
+   }
+  ]
+ },
+ {
+  "format": "paperbuilder.plan/1",
+  "paper": "P4",
+  "sections": [
+   {
+    "name": "abstract",
+    "paragraphs": [
+     {
+      "id": "abs-1",
+      "placements": []
+     }
+    ]
+   },
+   {
+    "name": "introduction",
+    "paragraphs": [
+     {
+      "id": "intro-1",
+      "placements": []
+     }
+    ]
+   },
+   {
+    "name": "results",
+    "paragraphs": [
+     {
+      "id": "res-1",
+      "placements": [
+       {
+        "fact": "R7",
+        "form": "sentence",
+        "level": "paraphrased",
+        "questions": [
+         "q1"
+        ]
+       },
+       {
+        "fact": "R8",
+        "form": "sentence",
+        "level": "contradictory",
+        "questions": [
+         "q1"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "conclusion",
+    "paragraphs": [
+     {
+      "id": "concl-1",
+      "placements": []
+     }
+    ]
+   }
+  ],
+  "author_claims": [
+   {
+    "id": "C1",
+    "question": "q1",
+    "statement": {
+     "op": "compare",
+     "direction": "improves"
+    },
+    "overclaims": true,
+    "paragraphs": [
+     "abs-1",
+     "concl-1"
+    ]
+   }
+  ]
+ },
+ {
+  "format": "paperbuilder.plan/1",
+  "paper": "P5",
+  "sections": [
+   {
+    "name": "abstract",
+    "paragraphs": [
+     {
+      "id": "abs-1",
+      "placements": []
+     }
+    ]
+   },
+   {
+    "name": "introduction",
+    "paragraphs": [
+     {
+      "id": "intro-1",
+      "placements": []
+     }
+    ]
+   },
+   {
+    "name": "method",
+    "paragraphs": [
+     {
+      "id": "method-1",
+      "placements": [
+       {
+        "fact": "R13",
+        "form": "sentence",
+        "level": "distributed",
+        "questions": [
+         "q2"
+        ],
+        "part": 1
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "experimental_setup",
+    "paragraphs": [
+     {
+      "id": "setup-1",
+      "placements": [
+       {
+        "fact": "F1",
+        "form": "sentence",
+        "level": "explicit",
+        "questions": []
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "results",
+    "paragraphs": [
+     {
+      "id": "res-1",
+      "placements": [
+       {
+        "fact": "R9",
+        "form": "table",
+        "level": "explicit",
+        "questions": [
+         "q2"
+        ],
+        "table": "T1"
+       },
+       {
+        "fact": "R10",
+        "form": "table",
+        "level": "explicit",
+        "questions": [
+         "q2"
+        ],
+        "table": "T1"
+       },
+       {
+        "fact": "R11",
+        "form": "table",
+        "level": "complex",
+        "questions": [
+         "q2"
+        ],
+        "table": "T1"
+       }
+      ]
+     },
+     {
+      "id": "res-2",
+      "placements": [
+       {
+        "fact": "R12",
+        "form": "sentence",
+        "level": "paraphrased",
+        "questions": [
+         "q2"
+        ]
+       },
+       {
+        "fact": "R13",
+        "form": "sentence",
+        "level": "distributed",
+        "questions": [
+         "q2"
+        ],
+        "part": 2
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "conclusion",
+    "paragraphs": [
+     {
+      "id": "concl-1",
+      "placements": []
+     }
+    ]
+   }
+  ],
+  "author_claims": [
+   {
+    "id": "C1",
+    "question": "q2",
+    "statement": {
+     "op": "best",
+     "item": "AdaptiveCache",
+     "over": "all"
+    },
+    "overclaims": false,
+    "paragraphs": [
+     "abs-1",
+     "concl-1"
+    ]
+   }
+  ]
+ },
+ {
+  "format": "paperbuilder.plan/1",
+  "paper": "P6",
+  "sections": [
+   {
+    "name": "abstract",
+    "paragraphs": [
+     {
+      "id": "abs-1",
+      "placements": []
+     }
+    ]
+   },
+   {
+    "name": "introduction",
+    "paragraphs": [
+     {
+      "id": "intro-1",
+      "placements": []
+     }
+    ]
+   },
+   {
+    "name": "conclusion",
+    "paragraphs": [
+     {
+      "id": "concl-1",
+      "placements": []
+     }
+    ]
+   }
+  ],
+  "author_claims": []
+ },
+ {
+  "format": "paperbuilder.plan/1",
+  "paper": "P7",
+  "sections": [
+   {
+    "name": "abstract",
+    "paragraphs": [
+     {
+      "id": "abs-1",
+      "placements": []
+     }
+    ]
+   },
+   {
+    "name": "introduction",
+    "paragraphs": [
+     {
+      "id": "intro-1",
+      "placements": []
+     }
+    ]
+   },
+   {
+    "name": "conclusion",
+    "paragraphs": [
+     {
+      "id": "concl-1",
+      "placements": []
+     }
+    ]
+   }
+  ],
+  "author_claims": []
+ },
+ {
+  "format": "paperbuilder.plan/1",
+  "paper": "P8",
+  "sections": [
+   {
+    "name": "abstract",
+    "paragraphs": [
+     {
+      "id": "abs-1",
+      "placements": []
+     }
+    ]
+   },
+   {
+    "name": "introduction",
+    "paragraphs": [
+     {
+      "id": "intro-1",
+      "placements": []
+     }
+    ]
+   },
+   {
+    "name": "conclusion",
+    "paragraphs": [
+     {
+      "id": "concl-1",
+      "placements": []
+     }
+    ]
+   }
+  ],
+  "author_claims": []
+ },
+ {
+  "format": "paperbuilder.plan/1",
+  "paper": "P9",
+  "sections": [
+   {
+    "name": "abstract",
+    "paragraphs": [
+     {
+      "id": "abs-1",
+      "placements": []
+     }
+    ]
+   },
+   {
+    "name": "introduction",
+    "paragraphs": [
+     {
+      "id": "intro-1",
+      "placements": []
+     }
+    ]
+   },
+   {
+    "name": "conclusion",
+    "paragraphs": [
+     {
+      "id": "concl-1",
+      "placements": []
+     }
+    ]
+   }
+  ],
+  "author_claims": []
+ },
+ {
+  "format": "paperbuilder.plan/1",
+  "paper": "P10",
+  "sections": [
+   {
+    "name": "abstract",
+    "paragraphs": [
+     {
+      "id": "abs-1",
+      "placements": []
+     }
+    ]
+   },
+   {
+    "name": "introduction",
+    "paragraphs": [
+     {
+      "id": "intro-1",
+      "placements": []
+     }
+    ]
+   },
+   {
+    "name": "conclusion",
+    "paragraphs": [
+     {
+      "id": "concl-1",
+      "placements": []
+     }
+    ]
+   }
+  ],
+  "author_claims": []
+ }
+]
