@@ -1,0 +1,70 @@
+# paper-builder
+
+Build synthetic computer-science papers from questions and their answers.
+
+You write the questions and their answers in one input file. The tool will build a set of invented research papers in which exactly that evidence exists, at known places, and report how well it worked.
+
+Status: **Phase 1**. Input checking (`lint`) works. `estimate`, `build` and `report` come in later phases.
+
+## Install
+
+Needs Python 3.13+ and [uv](https://docs.astral.sh/uv/).
+
+```sh
+uv sync
+```
+
+## Quickstart
+
+1. Copy the worked example: `cp examples/caching-demo.yaml my-dataset.yaml`
+2. Edit the questions and answers.
+3. Check the file: `uv run paperbuilder lint my-dataset.yaml`
+
+Lint explains each problem in plain words, says where it is, and suggests a fix:
+
+```
+error: questions › q1 › answer › against › approach: "LRUU" is not a known approach. Did you mean "LRU"?
+    fix: write "LRU", or add "LRUU" under entities.approach if it is a new approach
+```
+
+**Errors** stop the build. **Warnings** do not; for example, a warning tells you about a new name the build will invent details for.
+
+## The input file, in four parts
+
+The full example is `examples/caching-demo.yaml`.
+
+**1. `schema`: what exists in your world.**
+- Start from a ready-made schema (`base: systems`), then add your own kinds and fields.
+- A *kind* is a type of thing, such as approach, workload or measure. Its *fields* are its details, each with a type: text, number, count, fraction, year, a list of choices, or another kind.
+- `result` says what one reported number is about, e.g. one approach on one workload under one condition, on one measure.
+- `study` (one evaluation in one paper) and `paper` are always there.
+
+**2. `entities`: things you name yourself.** For example `approach: [AdaptiveCache, LRU]`. Anything you don't name is invented. A measure needs a `unit` and `better: lower` or `better: higher`.
+
+**3. `defaults`:** papers per question, difficulty mix, distractors (true facts that look close to the answer), and years. A question can override `papers_per_question`, `difficulty` and `distractors_per_question`.
+
+**4. `questions`:** each has
+- `id`: a short name of your choice, unique;
+- `text`: the question, written out;
+- `about`: what it is about, e.g. `{approach: AdaptiveCache, measure: p99 latency}`;
+- `answer`: the answer, starting with an op.
+
+The **op** fixes the answer's shape. The built-in ops are compare, best, lookup, trend, list, count, conflict and absent. `docs/ops.md` gives each op's answer shape and a worked example.
+
+In `about`, a kind takes:
+- a name: `approach: LRU`;
+- field values: `study: {year: 2019}`;
+- several names, saying how they combine: `{all: [A, B]}` or `{any: [A, B]}`.
+
+## Ready-made schemas
+
+| Name | For |
+|---|---|
+| systems | caches, storage, servers: latency, throughput, energy |
+
+More (algorithms, security, software engineering, HCI) will follow.
+
+## Docs
+
+- `docs/ops.md`: the answer types, with examples
+- `docs/origin.md`: code copied from paper-factory and thesis-scorer

@@ -1,0 +1,144 @@
+{
+ "genre": "synthesis",
+ "version": "v1 (22 Nov 2026)",
+ "numeric_facts": true,
+ "about": "A paper that pools what earlier named studies reported (systematic review, comparison of reported results, data review). Facts are findings: study --relation--> object, each with numbers made by code; pooled values are computed by code. PaperOrchestra checks every number (row ids) after writing.",
+ "words_per_page": [
+  450,
+  550
+ ],
+ "claims_per_paper": [
+  2,
+  5
+ ],
+ "decoys_per_paper": [
+  1,
+  4
+ ],
+ "max_mentions_per_fact": 3,
+ "min_tables": 2,
+ "templates": {
+  "medicine": [
+   {
+    "name": "systematic_review",
+    "paper_kind": "a systematic review and meta-analysis of randomised trials"
+   },
+   {
+    "name": "brief_meta_analysis",
+    "paper_kind": "a brief meta-analysis report"
+   },
+   {
+    "name": "evidence_review",
+    "paper_kind": "a structured evidence review for clinicians"
+   }
+  ],
+  "llm": [
+   {
+    "name": "empirical_comparison",
+    "paper_kind": "an empirical comparison of reported results"
+   },
+   {
+    "name": "reproducibility_report",
+    "paper_kind": "a re-analysis of published evaluation results"
+   },
+   {
+    "name": "position_with_evidence",
+    "paper_kind": "a position paper backed by pooled evidence"
+   }
+  ],
+  "materials": [
+   {
+    "name": "materials_data_review",
+    "paper_kind": "a data review of reported test results"
+   },
+   {
+    "name": "results_and_discussion",
+    "paper_kind": "a short comparative assessment"
+   },
+   {
+    "name": "critical_assessment",
+    "paper_kind": "a critical assessment of published property data"
+   }
+  ]
+ },
+ "style": {
+  "tone": [
+   "measured and precise, careful about how far each result goes",
+   "direct and confident, with short verdicts",
+   "sceptical: it tests each claim against the numbers before accepting it",
+   "explanatory, for readers from a neighbouring field",
+   "dense and technical, for specialists"
+  ],
+  "voice": [
+   "first person plural (\"we\")",
+   "impersonal (no \"we\" and no \"I\")"
+  ],
+  "opening": [
+   "the size of the problem, in one concrete sentence",
+   "the disagreement between two of the studies, named",
+   "a short history of the question",
+   "the practical decision a reader faces",
+   "one precise question that the paper answers"
+  ],
+  "rhythm": [
+   "a mix of short and long sentences",
+   "mostly long sentences with subordinate clauses",
+   "mostly short declarative sentences"
+  ],
+  "pages": [
+   5,
+   6,
+   7
+  ]
+ },
+ "banned_phrases": [
+  "highlight",
+  "highlights",
+  "highlighted",
+  "highlighting",
+  "nuanced",
+  "nuance",
+  "threefold",
+  "delve",
+  "delves",
+  "underscore",
+  "underscores",
+  "underscored",
+  "pivotal",
+  "multifaceted",
+  "landscape",
+  "tapestry",
+  "intricate",
+  "it is worth noting",
+  "plays a crucial role",
+  "shed light",
+  "sheds light",
+  "paves the way",
+  "a testament to",
+  "in the realm of",
+  "line of authority",
+  "line of trial evidence",
+  "line of empirical evidence",
+  "line of experimental evidence"
+ ],
+ "plan": [
+  "State the question and why the {SUBJECT_PLURAL} disagree or leave it open.",
+  "Describe how the {SUBJECT_PLURAL} were set up (the first table).",
+  "Report the effects and the pooled values (the second table) and say what they show.",
+  "Discuss the disagreements and how far the evidence goes, from the {FACTS}."
+ ],
+ "content_plan": true,
+ "donor_types": {
+  "medicine": [
+   "systematic_review_meta_analysis",
+   "narrative_review"
+  ],
+  "llm": [
+   "empirical_benchmark",
+   "survey"
+  ],
+  "materials": [
+   "review"
+  ]
+ }
+}

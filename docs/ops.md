@@ -1,0 +1,173 @@
+# Ops: the answer types
+
+Every question's `answer` names one **op**. The op fixes the answer's shape, so answers are never free text. For each op this page gives:
+
+- **Needs:** what the question's `about` must fix, and the op's own keys.
+- **Answer:** the fields the answer must have.
+- **Recompute:** how the tool checks the answer from the facts it made. After solving, every answer is recomputed this way and must equal what you wrote.
+
+The examples use the systems schema from the README:
+
+- kinds: `approach`, `component`, `workload`, `condition`, `measure`, plus the built-in `study` and `paper`
+- `result.about: [approach, workload, condition]`, `result.measure: measure`
+- measures: p99 latency (ms, lower is better), throughput (req/s, higher is better), energy per request (mJ, lower is better)
+
+In `about`, a kind takes a name (`approach: LRU`), field values (`study: {year: 2019}`), or several names that say how they combine: `{all: [A, B]}` (each of these) or `{any: [A, B]}` (one of these). A bare list is rejected.
+
+Words used below:
+
+- A **result** is one number: one approach, workload and condition on one measure, in one study.
+- **Better** follows the measure: for latency, lower is better; for throughput, higher is better.
+- **Change** is `(about side − other side) / other side × 100`, in %.
+
+## compare
+
+Does one side do better than the other?
+
+- **Needs:** `about` fixes the measure and one side. `against` lists the fields that differ on the other side. Every field not in `against` is the same on both sides. `against` may use a `result.about` kind or the built-in `without` (a component left out: an ablation).
+- **Answer:** `studies: {improves, no_effect, worsens}` (counts of studies), `pooled_change: {value, unit: "%"}`, optional `direction`.
+- **Recompute:** each study's change gives improves / no_effect / worsens, by the measure's direction. A change inside the study's own noise counts as no_effect. The changes are pooled only over the same measure, unit and condition. `direction` is improves, no_effect or worsens when all studies agree, else mixed.
+
+```yaml
+- id: q1
+  text: "Does AdaptiveCache reduce p99 latency compared with LRU?"
+  about: {approach: AdaptiveCache, measure: p99 latency}
+  answer:
+    op: compare
+    against: {approach: LRU}
+    studies: {improves: 3, no_effect: 1, worsens: 0}
+    pooled_change: {value: -18, unit: "%"}
+```
+
+The papers will contain 4 studies, each with paired AdaptiveCache and LRU results on the same workload and condition: 3 where AdaptiveCache is clearly faster, and 1 where the gap is within noise. Pooled, the change is −18%. The direction (left out here) is derived as `mixed`.
+
+Ablation example: `against: {without: admission filter}` with `studies: {improves: 2, no_effect: 0, worsens: 0}` and `pooled_change: {value: -9, unit: "%"}`. This means the full approach has 9% lower latency than the same approach without its admission filter.
+
+## best
+
+Which item is best on a measure?
+
+- **Needs:** `about` fixes the measure (and anything else held equal, e.g. the workload). `among` names the kind to rank.
+- **Answer:** `item` (a name), `margin_over_second: {value, unit: "%"}`.
+- **Recompute:** take the results matching `about` for every entity of the `among` kind, pick the best by the measure's direction, and compute its change over the second best.
+
+```yaml
+- id: q2
+  text: "Which approach has the highest throughput on the read-heavy workload?"
+  about: {workload: read-heavy trace, measure: throughput}
+  answer: {op: best, among: approach, item: AdaptiveCache, margin_over_second: {value: 6, unit: "%"}}
+```
+
+The papers will report throughput on the read-heavy trace for AdaptiveCache and at least two other approaches. AdaptiveCache is highest, 6% above the next one.
+
+## lookup
+
+What value was reported for one result?
+
+- **Needs:** `about` picks exactly one result: the measure, and enough fields that only one result matches (often a study year).
+- **Answer:** `value`, `unit`, optional `spread` (± over runs).
+- **Recompute:** find the one matching result and read its value. Lint warns if `about` could match more than one result.
+
+```yaml
+- id: q4
+  text: "What p99 latency did the 2021 study report for AdaptiveCache on the read-heavy trace?"
+  about: {study: {year: 2021}, approach: AdaptiveCache, workload: read-heavy trace, measure: p99 latency}
+  answer: {op: lookup, value: 12.4, unit: ms, spread: 0.6}
+```
+
+The papers will contain one 2021 study with the result 12.4 ms ± 0.6 for AdaptiveCache on the read-heavy trace.
+
+## trend
+
+How did a result change over time?
+
+- **Needs:** `about` fixes everything except time. `over` is the field that orders the results (default: `study.year`).
+- **Answer:** `direction` (rising, falling, flat), `from`, `to` (years).
+- **Recompute:** order the matching results by `over`. rising / falling means each step goes the same way and the total change is beyond noise; flat means the total change is within noise. `from` and `to` are the first and last years.
+
+```yaml
+- id: q5
+  text: "How did the best reported p99 latency on the read-heavy trace change from 2016 to 2024?"
+  about: {workload: read-heavy trace, measure: p99 latency}
+  answer: {op: trend, direction: falling, from: 2016, to: 2024}
+```
+
+The papers will contain studies from 2016 to 2024 whose results on the read-heavy trace fall step by step.
+
+## list
+
+Which items match?
+
+- **Needs:** `about` sets the filter. `of` names the kind to list.
+- **Answer:** `items` (names, any order).
+- **Recompute:** collect the distinct entities of the `of` kind that appear in results matching `about`.
+
+```yaml
+- id: q6
+  text: "On which workloads has AdaptiveCache been evaluated?"
+  about: {approach: AdaptiveCache}
+  answer: {op: list, of: workload, items: [read-heavy trace, mixed trace, scan-heavy trace]}
+```
+
+The papers will report AdaptiveCache results on exactly these three workloads and no others.
+
+## count
+
+How many items match?
+
+- **Needs:** `about` sets the filter. `of` names the kind to count (`study` and `paper` are allowed).
+- **Answer:** `n`.
+- **Recompute:** count the distinct entities of the `of` kind in results matching `about`.
+
+```yaml
+- id: q7
+  text: "How many studies compared AdaptiveCache with LRU on p99 latency?"
+  about: {approach: {all: [AdaptiveCache, LRU]}, measure: p99 latency}
+  answer: {op: count, of: study, n: 4}
+```
+
+The papers will contain exactly 4 studies that report p99 latency for both AdaptiveCache and LRU.
+
+## conflict
+
+Which two results disagree?
+
+- **Needs:** `about` picks one result setting reported by more than one study.
+- **Answer:** `values`: the two disagreeing results, `[{value, unit}, {value, unit}]`. Optional `cited: true` makes one of the two papers cite the other as disagreeing.
+- **Recompute:** find the matching results from different studies whose difference is beyond both studies' noise.
+
+```yaml
+- id: q8
+  text: "Which reported p99 latencies of AdaptiveCache on the scan-heavy trace disagree?"
+  about: {approach: AdaptiveCache, workload: scan-heavy trace, measure: p99 latency}
+  answer: {op: conflict, values: [{value: 9.8, unit: ms}, {value: 21.5, unit: ms}], cited: true}
+```
+
+Two papers will report the same setting as 9.8 ms and 21.5 ms; the later paper cites the earlier one and says it disagrees.
+
+## absent
+
+The papers must not answer this.
+
+- **Needs:** `about` describes what is missing.
+- **Answer:** nothing.
+- **Recompute:** no result, setup fact or author claim matches `about`. The world still contains near misses (the same study reporting other measures, other studies reporting this measure), so the question is not trivially empty.
+
+```yaml
+- id: q3
+  text: "What energy use per request did the 2019 study report?"
+  about: {study: {year: 2019}, measure: energy per request}
+  answer: {op: absent}
+```
+
+The papers will contain a 2019 study that reports latency and throughput but not energy, and energy results from other years.
+
+## Adding an op (plugin)
+
+An op is a Python class registered under the entry point group `paperbuilder.ops`. It has three parts:
+
+- the documented answer shape, which lint checks;
+- a solver, which turns the answer into facts;
+- a recompute function, which turns facts back into the answer.
+
+A build fails if recompute does not return the given answer.

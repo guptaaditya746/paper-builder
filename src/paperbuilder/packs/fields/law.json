@@ -1,0 +1,390 @@
+{
+ "field": "law",
+ "status": "v2 (22 Nov 2026): clusters, summaries, numbers. Draft: Aditya reviews.",
+ "setting": "An invented country with its own courts and statutes. No real legal system is assumed: courts have a level, decisions relate to sources by three generic relations. All names are invented.",
+ "words": {
+  "paper_kind": "a doctrinal law article",
+  "venue": "law journal",
+  "subject_kind": "decision",
+  "subject_plural": "decisions",
+  "source_kinds": "decisions and statutory provisions",
+  "actor": "the court",
+  "framework_section": "Legal Framework",
+  "analysis_section": "Analysis of the Case Law",
+  "fact": "holding",
+  "facts": "holdings",
+  "action": "action",
+  "actions": "actions",
+  "line_of_authority": "line of authority"
+ },
+ "text": {
+  "abbreviations": [
+   "s.",
+   "ss.",
+   "v.",
+   "Co.",
+   "Ltd.",
+   "Inc.",
+   "J.",
+   "para.",
+   "paras.",
+   "No.",
+   "Art.",
+   "Sec.",
+   "cf.",
+   "e.g.",
+   "i.e.",
+   "et al.",
+   "Fig.",
+   "vs.",
+   "Mr.",
+   "Mrs.",
+   "Ms.",
+   "Dr."
+  ],
+  "lowercase_starts": [
+   "ss?\\. ?\\d"
+  ],
+  "name_variants": [
+   {
+    "kind": "provision",
+    "match": "^[Ss]ection (?P<n>\\d+[A-Za-z]?)\\b",
+    "variants": [
+     "section {n}",
+     "s. {n}",
+     "s {n}",
+     "§ {n}"
+    ]
+   },
+   {
+    "kind": "decision",
+    "match": "^(?P<p>.+?) v\\. ",
+    "variants": [
+     "{p}"
+    ]
+   },
+   {
+    "kind": "provision",
+    "match": "(?P<h>[A-Z][a-z]+)(?: \\d{4})?$",
+    "variants": [
+     "the {h}"
+    ]
+   }
+  ],
+  "citation_tail": "^ ?\\([^()]*\\b\\d{4}\\)",
+  "defined_terms": [
+   " ?\\((?:the )?[\"'](?P<t>[^\"']{2,40})[\"']\\)",
+   " ?\\((?P<t>[A-Z][A-Z0-9-]*[A-Z0-9])\\)",
+   ",? hereinafter (?:the )?[\"']?(?P<t>[A-Z][^\"',.;)]{1,39}?)[\"']?(?=[\\s,.;)])"
+  ],
+  "absence_patterns": [
+   "\\brecords? no\\b",
+   "\\bno (recorded )?treatment\\b",
+   "\\bnot (recorded|addressed|stated|documented)\\b",
+   "\\bdoes not address\\b",
+   "\\bis silent on\\b",
+   "\\b([Tt]he|[Oo]ur) (notes|log)\\b",
+   "\\b([Tt]he|[Oo]ur) (records|materials) (provided|given|available|supplied)\\b"
+  ]
+ },
+ "kinds": {
+  "court": {
+   "about": "a court of the invented country",
+   "attrs": {
+    "level": "int"
+   },
+   "name": {
+    "label": "{COUNTRY} {court_type}",
+    "alt": [
+     "{court_type}"
+    ],
+    "parts": {
+     "court_type": "the type of court in plain words, different for each court, e.g. District Court, Court of Appeal, Supreme Court"
+    },
+    "example": {
+     "name_parts": {
+      "court_type": "Court of Appeal"
+     },
+     "attrs": {
+      "level": 2
+     }
+    }
+   }
+  },
+  "provision": {
+   "about": "a section of an invented statute",
+   "attrs": {
+    "topic": "text",
+    "summary": "text?"
+   },
+   "name": {
+    "label": "section {section} of the {COUNTRY} {statute}",
+    "alt": [],
+    "parts": {
+     "section": "the section number, e.g. 9 or 14A",
+     "statute": "the statute's title in plain words, ending in Act or Ordinance, e.g. Personal Data Act; the same words for every section of one statute"
+    },
+    "example": {
+     "name_parts": {
+      "section": "9",
+      "statute": "Personal Data Act"
+     },
+     "attrs": {
+      "topic": "consent of the data subject",
+      "summary": "processing of personal data is lawful only with the data subject's freely given, specific consent, unless another lawful basis applies"
+     }
+    }
+   }
+  },
+  "decision": {
+   "about": "a court decision between a person and an organisation",
+   "attrs": {
+    "court": "ref:court",
+    "year": "int",
+    "facts": "text",
+    "outcome": "text?"
+   },
+   "name": {
+    "label": "{W} v. {W2} {org}",
+    "alt": [],
+    "parts": {
+     "org": "one plain word for the kind of organisation that is the second party, e.g. Media, Health, Bank, Insurance, Systems"
+    },
+    "example": {
+     "name_parts": {
+      "org": "Media"
+     },
+     "attrs": {
+      "court": "C2",
+      "year": 2018,
+      "facts": "an employer read a worker's private messages",
+      "outcome": "claim upheld; damages awarded to the worker"
+     }
+    }
+   },
+   "numbers": {
+    "award_eur_thousand": {
+     "int": [
+      0,
+      900
+     ],
+     "unit": "EUR thousand",
+     "label": "damages awarded",
+     "labels": [
+      "damages awarded",
+      "award",
+      "sum awarded"
+     ]
+    },
+    "hearing_days": {
+     "int": [
+      1,
+      9
+     ],
+     "unit": "days",
+     "label": "hearing days",
+     "labels": [
+      "hearing days",
+      "days of hearing",
+      "length of the hearing"
+     ]
+    },
+    "judges": {
+     "choice": [
+      1,
+      3,
+      3,
+      5,
+      7
+     ],
+     "unit": "judges",
+     "label": "judges",
+     "labels": [
+      "judges",
+      "size of the bench",
+      "judges sitting"
+     ]
+    },
+    "months_to_judgment": {
+     "int": [
+      3,
+      44
+     ],
+     "unit": "months",
+     "label": "time to judgment",
+     "labels": [
+      "time to judgment",
+      "duration of the proceedings",
+      "months from filing to judgment"
+     ]
+    },
+    "pages": {
+     "int": [
+      9,
+      160
+     ],
+     "unit": "pages",
+     "label": "length of the judgment",
+     "labels": [
+      "length of the judgment",
+      "pages",
+      "judgment length"
+     ]
+    },
+    "claimants": {
+     "int": [
+      1,
+      12
+     ],
+     "unit": "claimants",
+     "label": "claimants",
+     "labels": [
+      "claimants",
+      "number of claimants"
+     ]
+    },
+    "costs_eur_thousand": {
+     "int": [
+      0,
+      180
+     ],
+     "unit": "EUR thousand",
+     "label": "costs awarded",
+     "labels": [
+      "costs awarded",
+      "costs order",
+      "costs"
+     ]
+    }
+   }
+  }
+ },
+ "subject_kinds": [
+  "decision"
+ ],
+ "order_attr": "year",
+ "relations": {
+  "relies_on": {
+   "words": "relied on",
+   "meaning": "the decision uses the source as a basis for its ruling",
+   "object_kinds": [
+    "provision",
+    "decision"
+   ],
+   "confusable_with": [
+    "rejects"
+   ]
+  },
+  "distinguishes": {
+   "words": "distinguished",
+   "meaning": "the decision says an earlier decision does not apply because the facts differ",
+   "object_kinds": [
+    "decision"
+   ],
+   "confusable_with": [
+    "rejects"
+   ]
+  },
+  "rejects": {
+   "words": "rejected",
+   "meaning": "the decision refuses to accept the source as a basis for its ruling",
+   "object_kinds": [
+    "provision",
+    "decision"
+   ],
+   "confusable_with": [
+    "relies_on",
+    "distinguishes"
+   ]
+  }
+ },
+ "conflict_pairs": [
+  [
+   "relies_on",
+   "rejects"
+  ]
+ ],
+ "confusable_note": "DRAFT for review: distinguishing an earlier decision is easily written as rejecting it; a decision that relied on a source only to reject an argument reads as both.",
+ "real_names": [],
+ "real_names_note": "Real names that invented entities must not use (whole words, any case; world.check). Empty until Aditya approves the sources for this list. To check by hand: 'Vantor' in the law pilot ('Pell v. Vantor Systems') may be a real company name.",
+ "questions": [
+  {
+   "id": "treat",
+   "text": "How did {s} treat {o}?",
+   "filter": [
+    "subject",
+    "object"
+   ]
+  },
+  {
+   "id": "relied",
+   "text": "Which sources did the court rely on in {s}?",
+   "filter": [
+    "subject"
+   ],
+   "relation": "relies_on"
+  },
+  {
+   "id": "conflict",
+   "text": "Which decisions treated {o} as a valid basis, and which did not?",
+   "filter": [
+    "object"
+   ],
+   "relation_in": [
+    "relies_on",
+    "rejects"
+   ]
+  }
+ ],
+ "world_notes": "Make 3 courts at different levels (shared by all clusters), 4-6 provisions of ONE invented statute for the cluster's area of law, and enough decisions (years 2010-2025) that each paper has its own mix. A decision may only rely on, distinguish or reject EARLIER decisions. Each decision is its own dispute with its own parties (no decision is an appeal of another decision in this world). Plant disagreements: two decisions that treat the same provision in opposite ways (one relies on it, one rejects it).",
+ "topics": {
+  "openalex": {
+   "subfields": [
+    "3308"
+   ],
+   "include": [
+    "privacy",
+    "data",
+    "labor",
+    "labour",
+    "employment",
+    "consumer",
+    "competition",
+    "antitrust",
+    "contract",
+    "environment",
+    "intellectual",
+    "copyright",
+    "patent",
+    "tax",
+    "insurance",
+    "health",
+    "bank",
+    "corporate",
+    "administrative",
+    "property",
+    "discrimination"
+   ],
+   "exclude": [
+    "criminal",
+    "islamic",
+    "history",
+    "international",
+    "human rights",
+    "brazil",
+    "polish",
+    "medical",
+    "diverse",
+    "migration",
+    "eu law",
+    "principles and applications",
+    "cases and commentary"
+   ]
+  },
+  "keep": 30
+ },
+ "cluster_note": "All provisions and decisions of this cluster belong to ONE area of law within the cluster topic: invent one statute for that area (all of this cluster's provisions are sections of it) and disputes that fit it.",
+ "shared_kinds": [
+  "court"
+ ]
+}

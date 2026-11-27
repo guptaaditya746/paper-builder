@@ -1,0 +1,28 @@
+# Ready-made schema: computer systems (caches, storage, servers).
+# Use it with `schema: {base: systems}`; your own kinds, fields and entities add to it or override it.
+#
+# Field types: text, number, count (whole number >= 0), fraction (0 to 1), year,
+#   a list of choices, or the name of another kind (a reference, e.g. part_of: approach).
+# A field may give a range: {type: count, range: [100000, 10000000]}.
+
+description: Computer systems evaluated by measurement (latency, throughput, energy).
+
+kinds:
+  approach:  {fields: {family: text}}
+  component: {fields: {part_of: approach}}
+  workload:  {fields: {requests: {type: count, range: [10000, 100000000]}, read_share: fraction}}
+  condition: {fields: {cores: {type: count, range: [1, 256]}, ram_gb: {type: number, range: [1, 4096]}}}
+  measure:   {fields: {unit: text, better: [lower, higher]}}
+
+result:
+  about: [approach, workload, condition]
+  measure: measure
+
+entities:
+  measure:
+    - {name: p99 latency, unit: ms, better: lower, range: [0.05, 500]}
+    - {name: mean latency, unit: ms, better: lower, range: [0.01, 200]}
+    - {name: throughput, unit: req/s, better: higher, range: [100, 5000000]}
+    - {name: hit ratio, unit: "%", better: higher, range: [1, 99.9]}
+    - {name: memory use, unit: MB, better: lower, range: [1, 65536]}
+    - {name: energy per request, unit: mJ, better: lower, range: [0.001, 50]}

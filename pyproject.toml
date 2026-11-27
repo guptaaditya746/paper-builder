@@ -1,0 +1,33 @@
+[project]
+name = "paper-builder"
+version = "0.1.0"
+description = "Build synthetic computer-science paper datasets from questions and their answers"
+requires-python = ">=3.13"
+dependencies = [
+    "pysbd>=0.3.4",
+    "pyyaml==6.0.3",
+]
+
+[project.scripts]
+paperbuilder = "paperbuilder.cli:main"
+
+[dependency-groups]
+dev = ["pytest==8.4.2", "ruff==0.14.5"]
+
+[build-system]
+requires = ["uv_build>=0.9,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "paperbuilder"
+module-root = "src"
+
+[tool.pytest.ini_options]
+testpaths = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["F", "E9"]

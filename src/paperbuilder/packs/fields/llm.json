@@ -1,0 +1,428 @@
+{
+ "field": "llm",
+ "status": "v2 (22 Nov 2026): clusters, summaries, numbers. Draft: Aditya reviews.",
+ "setting": "Invented methods for large language models, tested on invented models and invented benchmarks in invented evaluation studies. Tasks, metrics and evaluation settings (zero-shot, few-shot, fine-tuned) are real concepts; model names, method names, benchmark names, authors and results are invented.",
+ "words": {
+  "paper_kind": "a critical survey of language model research",
+  "venue": "machine learning venue",
+  "subject_kind": "study",
+  "subject_plural": "studies",
+  "source_kinds": "evaluation studies and the methods and earlier studies they assess",
+  "actor": "the authors",
+  "framework_section": "Background on the Methods and Benchmarks",
+  "analysis_section": "Analysis of the Reported Results",
+  "fact": "finding",
+  "facts": "findings",
+  "action": "result",
+  "actions": "results",
+  "line_of_authority": "line of empirical evidence"
+ },
+ "text": {
+  "abbreviations": [
+   "e.g.",
+   "i.e.",
+   "cf.",
+   "et al.",
+   "Fig.",
+   "Figs.",
+   "Tab.",
+   "Eq.",
+   "Sec.",
+   "Ref.",
+   "App.",
+   "vs.",
+   "approx.",
+   "resp.",
+   "No.",
+   "Inc."
+  ],
+  "lowercase_starts": [],
+  "name_variants": [],
+  "citation_tail": "",
+  "defined_terms": [
+   " ?\\((?:the )?[\"'](?P<t>[^\"']{2,40})[\"']\\)",
+   " ?\\((?P<t>[A-Z][A-Z0-9-]*[A-Z0-9])\\)",
+   ",? hereinafter (?:the )?[\"']?(?P<t>[A-Z][^\"',.;)]{1,39}?)[\"']?(?=[\\s,.;)])"
+  ],
+  "absence_patterns": [
+   "\\brecords? no\\b",
+   "\\bno (recorded )?treatment\\b",
+   "\\bnot (recorded|addressed|stated|documented)\\b",
+   "\\bdoes not address\\b",
+   "\\bis silent on\\b",
+   "\\b([Tt]he|[Oo]ur) (notes|records|log|materials)\\b",
+   "\\bno data (on|for)\\b",
+   "\\bnot reported\\b",
+   "\\bno results (on|for)\\b"
+  ]
+ },
+ "kinds": {
+  "method": {
+   "about": "an invented method for language models",
+   "attrs": {
+    "family": "text",
+    "summary": "text?"
+   },
+   "name": {
+    "label": "{W} {type}",
+    "alt": [
+     "{W}"
+    ],
+    "parts": {
+     "type": "what the method is in 1-2 plain words, e.g. prompting, adapter, decoding"
+    },
+    "example": {
+     "name_parts": {
+      "type": "prompting"
+     },
+     "attrs": {
+      "family": "prompting",
+      "summary": "asks the model to list the sub-questions of a question and answer them in order before giving the final answer"
+     }
+    }
+   }
+  },
+  "model": {
+   "about": "an invented language model",
+   "attrs": {
+    "size": "text",
+    "summary": "text?"
+   },
+   "name": {
+    "label": "{W}-{size}",
+    "alt": [
+     "{W}"
+    ],
+    "parts": {
+     "size": "the parameter count as a short code, e.g. 7B, 13B, 70B"
+    },
+    "example": {
+     "name_parts": {
+      "size": "13B"
+     },
+     "attrs": {
+      "size": "13B",
+      "summary": "a decoder-only model trained on web text and code, instruction-tuned"
+     }
+    }
+   }
+  },
+  "benchmark": {
+   "about": "an invented benchmark",
+   "attrs": {
+    "task": "text",
+    "metric": "text?",
+    "summary": "text?"
+   },
+   "name": {
+    "label": "the {W}-{code} benchmark",
+    "alt": [
+     "{W}-{code}"
+    ],
+    "parts": {
+     "code": "a short task code, e.g. QA, Math, Code"
+    },
+    "example": {
+     "name_parts": {
+      "code": "QA"
+     },
+     "attrs": {
+      "task": "multi-hop question answering",
+      "metric": "exact-match accuracy",
+      "summary": "questions that need two or three facts from different paragraphs; answers are short spans"
+     }
+    }
+   }
+  },
+  "study": {
+   "about": "an invented evaluation study, named by its first author and year",
+   "attrs": {
+    "year": "int",
+    "model": "ref:model",
+    "benchmark": "ref:benchmark",
+    "setting": "text",
+    "summary": "text?"
+   },
+   "name": {
+    "label": "the {W} {a:year} study",
+    "alt": [
+     "{W} {a:year}"
+    ],
+    "parts": {},
+    "example": {
+     "name_parts": {},
+     "attrs": {
+      "year": 2023,
+      "model": "L1",
+      "benchmark": "B1",
+      "setting": "few-shot, 3 seeds",
+      "summary": "compares the method with plain prompting on the full test set, same decoding settings for both"
+     }
+    }
+   },
+   "numbers": {
+    "seeds": {
+     "choice": [
+      1,
+      3,
+      3,
+      5
+     ],
+     "unit": "n",
+     "label": "seeds",
+     "labels": [
+      "seeds",
+      "random seeds",
+      "runs per setting"
+     ]
+    },
+    "test_items": {
+     "int": [
+      400,
+      9000
+     ],
+     "round": 50,
+     "unit": "n",
+     "label": "test items",
+     "labels": [
+      "test items",
+      "evaluation examples",
+      "test set size"
+     ]
+    },
+    "tasks": {
+     "int": [
+      1,
+      14
+     ],
+     "unit": "tasks",
+     "label": "tasks",
+     "labels": [
+      "tasks",
+      "tasks evaluated",
+      "task count"
+     ]
+    },
+    "models_compared": {
+     "int": [
+      2,
+      9
+     ],
+     "unit": "models",
+     "label": "models compared",
+     "labels": [
+      "models compared",
+      "systems compared"
+     ]
+    },
+    "context_tokens": {
+     "choice": [
+      2048,
+      4096,
+      8192,
+      16384,
+      32768
+     ],
+     "unit": "tokens",
+     "label": "context length",
+     "labels": [
+      "context length",
+      "maximum context",
+      "context window used"
+     ]
+    },
+    "annotators": {
+     "int": [
+      2,
+      7
+     ],
+     "unit": "annotators",
+     "label": "annotators",
+     "labels": [
+      "annotators",
+      "human raters"
+     ]
+    },
+    "gpu_hours": {
+     "int": [
+      4,
+      900
+     ],
+     "round": 2,
+     "unit": "GPU-h",
+     "label": "compute",
+     "labels": [
+      "compute",
+      "compute budget",
+      "GPU time"
+     ]
+    }
+   }
+  }
+ },
+ "subject_kinds": [
+  "study"
+ ],
+ "order_attr": "year",
+ "relations": {
+  "reports_gain": {
+   "words": "reported a gain from",
+   "meaning": "the study reports that the method raised the model's score on the benchmark over the baseline",
+   "object_kinds": [
+    "method"
+   ],
+   "confusable_with": [
+    "reports_no_gain",
+    "reports_drop"
+   ],
+   "effect": "better"
+  },
+  "reports_no_gain": {
+   "words": "reported no gain from",
+   "meaning": "the study reports no clear difference from the baseline score on the benchmark for the method",
+   "object_kinds": [
+    "method"
+   ],
+   "confusable_with": [
+    "reports_gain",
+    "reports_drop"
+   ],
+   "effect": "none"
+  },
+  "reports_drop": {
+   "words": "reported a drop with",
+   "meaning": "the study reports that the method lowered the model's score on the benchmark below the baseline",
+   "object_kinds": [
+    "method"
+   ],
+   "confusable_with": [
+    "reports_gain",
+    "reports_no_gain"
+   ],
+   "effect": "worse"
+  },
+  "fails_to_replicate": {
+   "words": "failed to replicate",
+   "meaning": "the study re-ran an earlier study's setup and did not get its reported result",
+   "object_kinds": [
+    "study"
+   ],
+   "confusable_with": []
+  }
+ },
+ "conflict_pairs": [
+  [
+   "reports_gain",
+   "reports_no_gain"
+  ],
+  [
+   "reports_gain",
+   "reports_drop"
+  ]
+ ],
+ "confusable_note": "DRAFT for review: a gain within run-to-run noise (one seed, no error bars) is often written as a gain; for a metric where lower is better (error rate, perplexity) a fall is a gain; a gain on one benchmark split with a drop on another reads as gain, drop or no gain.",
+ "real_names": [],
+ "real_names_note": "Real names that invented entities must not use (whole words, any case; world.check). Empty until Aditya approves the sources for this list.",
+ "questions": [
+  {
+   "id": "treat",
+   "text": "What did {s} report about {o}?",
+   "filter": [
+    "subject",
+    "object"
+   ]
+  },
+  {
+   "id": "gain",
+   "text": "Which methods raised the benchmark score in {s}?",
+   "filter": [
+    "subject"
+   ],
+   "relation": "reports_gain"
+  },
+  {
+   "id": "conflict",
+   "text": "Which studies found that {o} raised the benchmark score, and which did not?",
+   "filter": [
+    "object"
+   ],
+   "relation_in": [
+    "reports_gain",
+    "reports_no_gain",
+    "reports_drop"
+   ]
+  }
+ ],
+ "world_notes": "Make 4-6 invented methods in 1-3 families (e.g. prompting, fine-tuning, retrieval, decoding), 2-3 invented models, 2-3 invented benchmarks, and enough studies (years 2019-2026) that each paper has its own mix. Every name is invented: no real model, benchmark, dataset, lab or company names (no GPT, Llama, Qwen, Claude, Gemini, Mistral, BERT, T5, MMLU, GSM8K, HumanEval, BIG-bench, HellaSwag, SQuAD, ImageNet, OpenAI, Anthropic, Google, Meta etc.). Each study evaluates on one model and one benchmark (attrs). A study may only fail to replicate an EARLIER study. Plant disagreements: two studies on the same benchmark with opposite findings for the same method.",
+ "topics": {
+  "openalex": {
+   "subfields": [
+    "1702"
+   ],
+   "include": [
+    "language",
+    "nlp",
+    "text",
+    "translation",
+    "question answering",
+    "dialogue",
+    "summariz",
+    "sentiment",
+    "semantic",
+    "named entity",
+    "speech"
+   ],
+   "exclude": [
+    "image",
+    "vision",
+    "robot",
+    "semantic web",
+    "ontolog",
+    "multi-agent",
+    "healthcare",
+    "law,",
+    "explainable",
+    "negotiation"
+   ]
+  },
+  "keep": 40
+ },
+ "cluster_note": "All methods, models, benchmarks and studies of this cluster belong to ONE research area within the cluster topic: make the benchmarks' tasks and the methods' families fit that area.",
+ "effect": {
+  "name": "accuracy difference",
+  "short": "accuracy",
+  "unit": "%",
+  "scale": "difference",
+  "better_side": "higher",
+  "decimals": 1,
+  "base": [
+   31.0,
+   82.0
+  ],
+  "better": [
+   1.8,
+   9.5
+  ],
+  "none": [
+   -0.6,
+   0.6
+  ],
+  "worse": [
+   -7.5,
+   -1.6
+  ],
+  "ci_half": [
+   0.4,
+   1.3
+  ],
+  "pool_label": "mean gain (inverse-variance)",
+  "delta_unit": "percentage points",
+  "se_from": {
+   "attr": "test_items",
+   "k": [
+    40.0,
+    70.0
+   ]
+  }
+ }
+}

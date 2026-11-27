@@ -1,0 +1,392 @@
+{
+ "field": "medicine",
+ "status": "v2 (22 Nov 2026): clusters, summaries, numbers. Draft: Aditya reviews.",
+ "setting": "Invented treatments tested in invented clinical trials. Diseases, outcome measures and trial designs are real concepts; drug names, trial names, sponsors and results are invented.",
+ "words": {
+  "paper_kind": "a narrative clinical review",
+  "venue": "clinical journal",
+  "subject_kind": "trial",
+  "subject_plural": "trials",
+  "source_kinds": "clinical trials and the treatments and earlier trials they assess",
+  "actor": "the investigators",
+  "framework_section": "Clinical Background",
+  "analysis_section": "Analysis of the Trial Evidence",
+  "fact": "finding",
+  "facts": "findings",
+  "action": "result",
+  "actions": "results",
+  "line_of_authority": "line of trial evidence"
+ },
+ "text": {
+  "abbreviations": [
+   "e.g.",
+   "i.e.",
+   "cf.",
+   "et al.",
+   "Fig.",
+   "vs.",
+   "approx.",
+   "Dr.",
+   "No.",
+   "Co.",
+   "Ltd.",
+   "Inc."
+  ],
+  "lowercase_starts": [],
+  "name_variants": [],
+  "citation_tail": "",
+  "defined_terms": [
+   " ?\\((?:the )?[\"'](?P<t>[^\"']{2,40})[\"']\\)",
+   " ?\\((?P<t>[A-Z][A-Z0-9-]*[A-Z0-9])\\)",
+   ",? hereinafter (?:the )?[\"']?(?P<t>[A-Z][^\"',.;)]{1,39}?)[\"']?(?=[\\s,.;)])"
+  ],
+  "absence_patterns": [
+   "\\brecords? no\\b",
+   "\\bno (recorded )?treatment\\b",
+   "\\bnot (recorded|addressed|stated|documented)\\b",
+   "\\bdoes not address\\b",
+   "\\bis silent on\\b",
+   "\\b([Tt]he|[Oo]ur) (notes|records|log|materials)\\b",
+   "\\bno data (on|for)\\b"
+  ]
+ },
+ "kinds": {
+  "treatment": {
+   "about": "an invented drug",
+   "attrs": {
+    "drug_class": "text",
+    "summary": "text?"
+   },
+   "name": {
+    "label": "{w}{stem}",
+    "alt": [],
+    "parts": {
+     "stem": "the real drug-name stem that fits the drug class, e.g. mab, tinib, gliflozin, pril"
+    },
+    "example": {
+     "name_parts": {
+      "stem": "gliflozin"
+     },
+     "attrs": {
+      "drug_class": "SGLT2 inhibitor",
+      "summary": "an oral once-daily SGLT2 inhibitor that lowers blood glucose by blocking glucose reabsorption in the kidney"
+     }
+    }
+   }
+  },
+  "trial": {
+   "about": "an invented clinical trial",
+   "attrs": {
+    "condition": "text",
+    "year": "int",
+    "design": "text",
+    "comparator": "text?",
+    "summary": "text?"
+   },
+   "name": {
+    "label": "the {WU}-{D} trial",
+    "alt": [
+     "{WU}-{D}"
+    ],
+    "parts": {},
+    "example": {
+     "name_parts": {},
+     "attrs": {
+      "condition": "type 2 diabetes",
+      "year": 2019,
+      "design": "randomised, double-blind, placebo-controlled",
+      "comparator": "placebo",
+      "summary": "adults with type 2 diabetes on metformin, randomised to the drug or placebo; primary outcome a composite of cardiovascular death or hospitalisation for heart failure"
+     }
+    }
+   },
+   "numbers": {
+    "patients": {
+     "int_from": "phase3_enrolment",
+     "lo": "p25",
+     "hi": "p90",
+     "round": 10,
+     "unit": "n",
+     "label": "patients randomised",
+     "labels": [
+      "patients randomised",
+      "randomised (n)",
+      "sample size",
+      "participants enrolled"
+     ]
+    },
+    "follow_up_weeks": {
+     "choice": [
+      24,
+      26,
+      48,
+      52,
+      78,
+      104,
+      156
+     ],
+     "unit": "weeks",
+     "label": "follow-up",
+     "labels": [
+      "follow-up",
+      "duration of follow-up",
+      "treatment period"
+     ]
+    },
+    "mean_age": {
+     "float": [
+      44.0,
+      71.0
+     ],
+     "decimals": 1,
+     "unit": "years",
+     "label": "mean age",
+     "labels": [
+      "mean age",
+      "age, mean",
+      "average age at entry"
+     ]
+    },
+    "female_pct": {
+     "float": [
+      24.0,
+      68.0
+     ],
+     "decimals": 1,
+     "unit": "%",
+     "label": "women",
+     "labels": [
+      "women",
+      "female participants",
+      "share of women"
+     ]
+    },
+    "sites": {
+     "int": [
+      6,
+      240
+     ],
+     "unit": "sites",
+     "label": "study sites",
+     "labels": [
+      "study sites",
+      "centres",
+      "recruiting centres"
+     ]
+    },
+    "countries": {
+     "int": [
+      1,
+      31
+     ],
+     "unit": "countries",
+     "label": "countries",
+     "labels": [
+      "countries",
+      "countries taking part"
+     ]
+    },
+    "discontinued_pct": {
+     "float": [
+      3.0,
+      24.0
+     ],
+     "decimals": 1,
+     "unit": "%",
+     "label": "discontinued treatment",
+     "labels": [
+      "discontinued treatment",
+      "withdrawals",
+      "did not complete"
+     ]
+    },
+    "run_in_weeks": {
+     "choice": [
+      2,
+      4,
+      4,
+      6,
+      8
+     ],
+     "unit": "weeks",
+     "label": "run-in period",
+     "labels": [
+      "run-in period",
+      "run-in"
+     ]
+    }
+   }
+  }
+ },
+ "subject_kinds": [
+  "trial"
+ ],
+ "order_attr": "year",
+ "relations": {
+  "finds_benefit": {
+   "words": "found a benefit of",
+   "meaning": "the trial reports that the treatment improved the main outcome",
+   "object_kinds": [
+    "treatment"
+   ],
+   "confusable_with": [
+    "finds_no_effect",
+    "finds_harm"
+   ],
+   "effect": "better"
+  },
+  "finds_no_effect": {
+   "words": "found no effect of",
+   "meaning": "the trial reports no clear difference on the main outcome for the treatment",
+   "object_kinds": [
+    "treatment"
+   ],
+   "confusable_with": [
+    "finds_benefit",
+    "finds_harm"
+   ],
+   "effect": "none"
+  },
+  "finds_harm": {
+   "words": "found harm from",
+   "meaning": "the trial reports that the treatment made the main outcome or safety worse",
+   "object_kinds": [
+    "treatment"
+   ],
+   "confusable_with": [
+    "finds_benefit",
+    "finds_no_effect"
+   ],
+   "effect": "worse"
+  },
+  "contradicts": {
+   "words": "contradicted",
+   "meaning": "the trial reports a result that disagrees with an earlier trial",
+   "object_kinds": [
+    "trial"
+   ],
+   "confusable_with": []
+  }
+ },
+ "conflict_pairs": [
+  [
+   "finds_benefit",
+   "finds_no_effect"
+  ],
+  [
+   "finds_benefit",
+   "finds_harm"
+  ]
+ ],
+ "confusable_note": "DRAFT for review: a trend that is not significant is often written as a benefit; a safety signal with no difference on the main outcome reads as harm or as no effect.",
+ "real_names": [],
+ "real_names_note": "Real names that invented entities must not use (whole words, any case; world.check). Empty until Aditya approves the sources for this list.",
+ "questions": [
+  {
+   "id": "treat",
+   "text": "What did {s} find about {o}?",
+   "filter": [
+    "subject",
+    "object"
+   ]
+  },
+  {
+   "id": "benefit",
+   "text": "Which treatments showed a benefit in {s}?",
+   "filter": [
+    "subject"
+   ],
+   "relation": "finds_benefit"
+  },
+  {
+   "id": "conflict",
+   "text": "Which trials found {o} helpful, and which did not?",
+   "filter": [
+    "object"
+   ],
+   "relation_in": [
+    "finds_benefit",
+    "finds_no_effect",
+    "finds_harm"
+   ]
+  }
+ ],
+ "world_notes": "Make 3-4 invented treatments for the cluster's condition and enough trials (years 2012-2025) that each paper has its own mix. A trial may only contradict an EARLIER trial. Plant disagreements: two trials with opposite findings for the same treatment.",
+ "topics": {
+  "openalex": {
+   "subfields": [
+    "2705",
+    "2730",
+    "2725",
+    "2728",
+    "2740",
+    "2712",
+    "2720",
+    "2715",
+    "2727",
+    "2745",
+    "2738",
+    "2721",
+    "2708"
+   ],
+   "include": [
+    "treatment",
+    "therapy",
+    "therapies",
+    "management",
+    "trial",
+    "drug",
+    "inhibitor",
+    "antibod",
+    "vaccine"
+   ],
+   "exclude": [
+    "surgical",
+    "surgery",
+    "imaging",
+    "diagnos",
+    "epidemiolog",
+    "covid",
+    "sars",
+    "education",
+    "nursing",
+    "veterin"
+   ]
+  },
+  "keep": 60
+ },
+ "cluster_note": "All trials and treatments of this cluster are about ONE real condition within the cluster topic: put that condition in every trial's condition attribute and pick a drug class that is really used for it.",
+ "effect": {
+  "name": "hazard ratio for the primary outcome",
+  "short": "HR",
+  "unit": "HR",
+  "scale": "ratio",
+  "better": [
+   0.62,
+   0.88
+  ],
+  "decimals": 2,
+  "none": [
+   0.95,
+   1.05
+  ],
+  "worse": [
+   1.12,
+   1.42
+  ],
+  "ci_rel": [
+   0.07,
+   0.16
+  ],
+  "pool_label": "pooled hazard ratio",
+  "better_side": "lower",
+  "se_from": {
+   "attr": "patients",
+   "k": 2.0,
+   "rate": [
+    0.12,
+    0.45
+   ]
+  }
+ }
+}
