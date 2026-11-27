@@ -120,20 +120,10 @@ def conflict_input(cited):
 
 
 def conflict_solution(data):
-    """The conflict solver is not there yet: two studies by hand, one result each."""
+    """The real conflict solver: two studies of q4 whose results disagree."""
     sol, out = solve.solve(data)
-    sj = sol.to_json() | {"questions": [o.__dict__ for o in out]}
-    for eid, kind in (("new:workload:q4", "workload"), ("new:condition:q4", "condition")):
-        sj["entities"][eid] = {"id": eid, "kind": kind, "name": None, "fields": {}, "new": True}
-    n = len(sj["results"])
-    for i, (year, value) in enumerate(((2021, 2500.0), (2017, 1200.0))):
-        sid = f"S{len(sj['studies']) + 1}"
-        sj["studies"][sid] = {"id": sid, "question": "q4", "year": year, "runs": 5, "paper": {}}
-        sj["results"].append({"id": f"R{n + i + 1}", "study": sid, "measure": "throughput", "value": value,
-                              "spread": value * 0.03, "unit": "req/s", "without": None, "questions": ["q4"],
-                              "about": {"approach": "AdaptiveCache", "workload": "new:workload:q4",
-                                        "condition": "new:condition:q4"}})
-    return sj
+    assert all(o.ok for o in out), [o.message for o in out if not o.ok]
+    return sol.to_json() | {"questions": [o.__dict__ for o in out]}
 
 
 @pytest.mark.parametrize("cited", [True, False])

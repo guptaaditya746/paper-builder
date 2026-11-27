@@ -148,10 +148,16 @@ def test_values_stay_in_the_measure_range():
     assert all(0.5 <= v <= 200 for v in lat)
 
 
-def test_op_without_solver_says_so():
-    q = {"id": "q6", "text": "t", "about": {"approach": "AdaptiveCache"},
-         "answer": {"op": "list", "of": "workload", "items": ["read-heavy trace"]}}
-    assert "later phase" in failed(with_questions(q), "q6")
+def test_op_without_solver_says_so(monkeypatch):
+    """A plugin op that has only its shape check (no solve) is reported, not crashed on."""
+    class NoSolver(ops.Op):
+        name = "nosolver"
+        needs_measure = False
+
+    reg = dict(ops.registry()) | {"nosolver": NoSolver()}
+    monkeypatch.setattr(ops, "registry", lambda: reg)
+    q = {"id": "q6", "text": "t", "about": {"approach": "AdaptiveCache"}, "answer": {"op": "nosolver"}}
+    assert "not solved yet (nosolver questions); comes in a later phase" in failed(with_questions(q), "q6")
 
 
 def test_input_that_fails_lint_is_not_solved():
