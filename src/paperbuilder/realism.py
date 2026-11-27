@@ -145,7 +145,10 @@ _NOT_AUTHOR = (r"(?!(?:In|Since|By|Until|From|Before|After|During|Between|Januar
                r"August|September|October|November|December|Table|Figure|Section|Version|Phase|Spring|Summer|Autumn|"
                r"Fall|Winter|The|This|That|These|Those|Of|At|To|And|Or)\b)")
 CITATION = re.compile("|".join([
-    r"\[\s*\d+(?:\s*[-,;]\s*\d+)*\s*\]",                                        # [12], [3-5], [16, 17]
+    r"\[\s*\d+(?:\s*[-\u2013,;]\s*\d+)*\s*\]",                                  # [12], [3-5], [16, 17]
+    r"\[\s*\d+(?:\s*[-\u2013,;]\s*\d+)*\s*,\s*(?:[A-Z][a-z]*\.?|[a-z]+\.?)\s*[\w.\u2013-]{1,12}\]",  # [12, Thm. 3]
+    r"\[\s*[A-Z][A-Za-z+]{0,6}\s?\d{2}[a-z]?(?:\s*[,;]\s*[A-Z][A-Za-z+]{0,6}\s?\d{2}[a-z]?)*\s*\]",  # [CLRS09, AKS04]
+    rf"\[\s*[A-Z][^\[\]]{{0,80}}\b{_YEAR}\s*\]|\[\s*{_YEAR}\s*\]",                   # [Bodwin et al., SODA 2018], [2009a]
     r"\[\^[\w-]+\]",                                                            # footnote [^12]
     r"\^\(?[\d,\s-]+\)?\^",                                                     # ^12^, ^(4-5,9)^
     r"<sup>[\d,\s-]+</sup>",
@@ -239,7 +242,7 @@ def world_names(table) -> Callable[[str, Sequence[int]], list[tuple[int, int]]]:
 
 
 # ------------------------------------------------------------------ masking and measuring
-WORD = re.compile(r"\[(?:NAME|CIT|NUM)\]|[A-Za-z0-9]+(?:['-][A-Za-z0-9]+)*")
+WORD = re.compile(r"\[(?:NAME|CIT|NUM|REF|MATH)\]|[A-Za-z0-9]+(?:['-][A-Za-z0-9]+)*")
 HEDGES = ("may", "might", "could", "perhaps", "possibly", "possible", "probably", "probable", "likely", "unlikely",
           "suggest", "suggests", "suggested", "suggesting", "appear", "appears", "appeared", "seem", "seems", "seemed",
           "apparently", "presumably", "plausibly", "plausible", "potentially", "indicate", "indicates", "indicated",
@@ -259,7 +262,7 @@ def _replace(text: str, spans: list[tuple[int, int]], token: str) -> str:
 
 
 def _in_placeholder(t: str, a: int, b: int) -> bool:
-    return "[CIT]" in t[a:b] or (a > 0 and t[a - 1] == "[" and t[b:b + 1] == "]")
+    return "[CIT]" in t[a:b] or "[REF]" in t[a:b] or (a > 0 and t[a - 1] == "[" and t[b:b + 1] == "]")
 
 
 @dataclass
@@ -271,10 +274,26 @@ class Masked:
     numbers: int
 
 
-def mask_sentence(s: str, namer: Callable[[str, Sequence[int]], list[tuple[int, int]]]) -> Masked:
-    """Citations -> [CIT], names -> [NAME] (namer), numbers -> [NUM]; counts on the masked text."""
+# Cross-references and URLs (CS preparation, xref=True): "Figure 3", "Sec. 4.2", "Table 1 and 2", "Theorem 5",
+# "Line 7", "RQ2", "https://..." -> [REF], so pointers inside the paper do not count as numbers.
+XREF = re.compile(
+    r"https?://\S+[\w/]|\bwww\.\S+[\w/]|"
+    r"\b(?i:Fig(?:ure)?s?|Tab(?:le)?s?|Sec(?:t(?:ion)?)?s?|Eqs?|Equations?|Alg(?:orithm)?s?|Appendi(?:x|ces)|App|"
+    r"Thms?|Theorems?|Lem(?:ma)?s?|Def(?:inition)?s?|Cor(?:ollary|ollaries)?|Claims?|Prop(?:osition)?s?|"
+    r"Listings?|Lines?|Chapters?|Ch|Observations?|Obs|Remarks?|Examples?|Assumptions?|Conjectures?|Facts?|"
+    r"Steps?|Phases?|Stages?|Rules?|Properties|Property|Invariants?|Cases?)\.?\s?~?\(?[A-Z]?\d+(?:\.\d+)*[a-z]?\)?"
+    r"(?:\s*(?:,|and|or|-|\u2013|to)\s*\(?[A-Z]?\d+(?:\.\d+)*[a-z]?\)?)*(?:\([a-z]\))?|"
+    r"\bRQ\s?\d+|\u00a7\s?\d+(?:\.\d+)*")
+
+
+def mask_sentence(s: str, namer: Callable[[str, Sequence[int]], list[tuple[int, int]]], xref: bool = False) -> Masked:
+    """Citations -> [CIT], then cross-references and URLs -> [REF] (only with xref, the CS preparation), names ->
+    [NAME] (namer), numbers -> [NUM]; counts on the masked text."""
     cits = find_citations(s)
-    t = norm_text(_replace(s, cits, " [CIT] "))           # find_mentions offsets are in norm_text
+    t = _replace(s, cits, " [CIT] ")
+    if xref:
+        t = _replace(t, [m.span() for m in XREF.finditer(t)], " [REF] ")
+    t = norm_text(t)                                      # find_mentions offsets are in norm_text
     names = [(a, b) for a, b in _merge(namer(t, ()), t, glue=r"") if not _in_placeholder(t, a, b)]
     t = _replace(t, names, "[NAME]")
     nums = [(a, b) for a, b, _ in numbers_in(t)]
@@ -283,7 +302,8 @@ def mask_sentence(s: str, namer: Callable[[str, Sequence[int]], list[tuple[int, 
     return Masked(t, len(WORD.findall(t)), len(HEDGE.findall(t)), len(cits), len(nums))
 
 
-def measure_paragraph(text: str, rules, namer) -> tuple[dict[str, Any] | None, list[tuple[str, str]]]:
+def measure_paragraph(text: str, rules, namer, xref: bool = False
+                      ) -> tuple[dict[str, Any] | None, list[tuple[str, str]]]:
     """(property row or None, dropped invented-world sentences as (rule, sentence))."""
     dropped: list[tuple[str, str]] = []
     kept: list[Masked] = []
@@ -292,7 +312,7 @@ def measure_paragraph(text: str, rules, namer) -> tuple[dict[str, Any] | None, l
         if (rule := invented_world(s)):
             dropped.append((rule, s))
             continue
-        m = mask_sentence(s, namer)
+        m = mask_sentence(s, namer, xref)
         if m.words:
             kept.append(m)
     w = sum(m.words for m in kept)
@@ -306,10 +326,11 @@ def measure_paragraph(text: str, rules, namer) -> tuple[dict[str, Any] | None, l
     return row, dropped
 
 
-def measure_paper(md: str, rules, namer, paper: str = "", max_paras: int = MAX_PARAS) -> list[dict[str, Any]]:
+def measure_paper(md: str, rules, namer, paper: str = "", max_paras: int = MAX_PARAS, xref: bool = False
+                  ) -> list[dict[str, Any]]:
     rows = []
     for i, (sec, t) in enumerate(body_paragraphs(md, max_paras)):
-        row, _ = measure_paragraph(t, rules, namer)
+        row, _ = measure_paragraph(t, rules, namer, xref)
         if row:
             rows.append(row | {"paper": paper, "para": i, "section": sec})
     return rows

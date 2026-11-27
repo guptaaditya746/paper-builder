@@ -1,4 +1,4 @@
-"""Command line: paperbuilder lint | estimate | build | report."""
+"""Command line: paperbuilder lint | estimate | build | report | realism."""
 from __future__ import annotations
 
 import argparse
@@ -90,6 +90,16 @@ def cmd_reverify(path: str, cfg: str = "config.yaml", out: str | None = None) ->
     return 0
 
 
+def cmd_realism(sample: str, papers: str, out: str | None = None) -> int:
+    from pathlib import Path
+
+    from paperbuilder import realsample
+    j, m = realsample.run_compare(Path(sample), Path(papers), Path(out) if out else None)
+    print(m.read_text(encoding="utf-8"))
+    print(f"-> {m} and {j}")
+    return 0
+
+
 def later(name: str, phase: int):
     def run(path: str) -> int:
         code = cmd_lint(path)
@@ -106,6 +116,7 @@ COMMANDS = {
     "build": ("build the papers and the report", cmd_build),
     "reverify": ("verify a finished build again, without writing anything new", cmd_reverify),
     "report": ("write report.html for a finished build", later("report", 6)),
+    "realism": ("compare a build's papers with real CS papers per subfield (text statistics)", cmd_realism),
 }
 
 
@@ -115,11 +126,18 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="command", required=True)
     for name, (help_, _) in COMMANDS.items():
         sp = sub.add_parser(name, help=help_)
+        if name == "realism":
+            sp.add_argument("--sample", required=True, help="real-paper manifest, e.g. data/realism/manifest-cs.json")
+            sp.add_argument("--papers", required=True, help="a build's papers folder (*.md), e.g. runs/<build>/papers")
+            sp.add_argument("--out", default=None, help="output folder (default <papers>/../realism)")
+            continue
         sp.add_argument("input", help="the input file, e.g. examples/caching-demo.yaml")
         if name in ("estimate", "build", "reverify"):
             sp.add_argument("--config", default="config.yaml", help="model roles (see config.example.yaml)")
             sp.add_argument("--out", default=None, help="output folder (default runs/<dataset>)")
     a = ap.parse_args(argv)
+    if a.command == "realism":
+        return cmd_realism(a.sample, a.papers, a.out)
     if a.command in ("estimate", "build", "reverify"):
         return COMMANDS[a.command][1](a.input, a.config, a.out)
     return COMMANDS[a.command][1](a.input)
