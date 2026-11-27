@@ -130,6 +130,14 @@ def structure(toks: list[Tok]) -> tuple[list[Span], list[str | None], list[str]]
     return spans, inner, errs
 
 
+DIRECTION_WORDS = {
+    "down": re.compile(r"\b(lower|less|fewer|smaller|decreas\w*|reduc\w*|drop\w*|fall\w*|fell|shorter|below)\b", re.I),
+    "up": re.compile(r"\b(higher|more|greater|larger|increas\w*|rise[sn]?|rising|rose|raise[sd]?|longer|above)\b", re.I),
+    "better": re.compile(r"\b(better|improv\w*)\b", re.I),
+    "worse": re.compile(r"\b(worse|worsen\w*|degrad\w*)\b", re.I),
+}
+
+
 def span_text(toks: list[Tok], sp: Span) -> str:
     return "".join(t.value if t.kind == "text" else "x" for t in toks[sp.open_tok + 1:sp.close_tok])
 
@@ -283,7 +291,11 @@ class _Checker:
                 self.err(where, "number-field", f'{n["fact"]} has no number field "{n["field"]}"',
                          "use a field the fact has: value, spread, runs (results), change (comparisons)")
                 continue
-            if not math.isclose(n["value"], v, rel_tol=1e-9, abs_tol=1e-12):
+            if n["field"] == "change":          # printed as a size; the direction words are checked per span
+                n_cmp, v = abs(n["value"]), abs(v)
+            else:
+                n_cmp = n["value"]
+            if not math.isclose(n_cmp, v, rel_tol=1e-9, abs_tol=1e-12):
                 self.err(where, "number-value", f'{k} says {n["field"]} of {n["fact"]} is {n["value"]}, but the world '
                          f"has {v}", "take the value from the world")
                 continue
@@ -321,6 +333,34 @@ class _Checker:
         self.check_ids(gid, spans, toks, err)
         self.check_refs(gid, toks, inner, err)
         self.check_digits(toks, inner, err, "the paragraph")
+        for sp in spans:
+            f = self.facts.get(sp.id)
+            if f is not None and f["kind"] == "comparison" and sp.part in (None, 2):
+                self.check_direction(f, span_text(toks, sp), label(sp.id, sp.part), err)
+
+    def check_direction(self, f: dict[str, Any], text: str, mark: str, err: Callable[..., None]) -> None:
+        """A comparison's change is printed as a size; its direction is in words. The words must match the world's
+        sign (lower / higher) and, when they say better or worse, the measure's better direction."""
+        v = float(f["change"]["value"])
+        if v == 0:
+            return
+        r0 = self.facts.get(f["results"][0], {})
+        better = (self.w["entities"].get(r0.get("measure"), {}).get("fields") or {}).get("better")
+        found = {k for k, rx in DIRECTION_WORDS.items() if rx.search(text)}
+        want = "down" if v < 0 else "up"
+        wrong = {"up" if want == "down" else "down"}
+        if better in ("lower", "higher"):
+            improves = (v < 0) == (better == "lower")
+            wrong.add("worse" if improves else "better")
+        words = {"down": "lower", "up": "higher", "better": "better", "worse": "worse"}
+        if found & wrong:
+            err("direction", f"⟦{mark}⟧ says {', '.join(words[k] for k in sorted(found & wrong))}, but the world's "
+                f"change is {v:+g}% ({'lower' if v < 0 else 'higher'}"
+                + (f"; {better} is better for this measure)" if better else ")"),
+                f"say the change is {'lower' if v < 0 else 'higher'}")
+        elif not found:
+            err("direction", f"⟦{mark}⟧ gives the size of the change but not which way it goes",
+                f"say {'lower' if v < 0 else 'higher'} (the world's change is {v:+g}%)")
 
     def check_ids(self, gid: str, spans: list[Span], toks: list[Tok], err: Callable[..., None]) -> None:
         found = Counter((sp.id, sp.part) for sp in spans)

@@ -184,3 +184,53 @@ def test_written_precision_reaches_papers_and_gold():
     papers = [checkstep.fill(d, p, w) for d, p in zip(write.draft_all(plans, w, write.FakeWriter()), plans)]
     [paper] = [p for p in papers if p["paper"] == w["studies"][r["study"]]["paper"]]
     assert "12.40" in paper["text"] and "0.60" in paper["text"]
+
+
+def with_comparisons(w):
+    """Add two background comparison facts from two studies: one decrease (first result lower) and one increase."""
+    import copy
+    w = copy.deepcopy(w)
+    by_study = {}
+    for f in w["facts"]:
+        if f["kind"] == "result" and f["role"] == "evidence":
+            by_study.setdefault(f["study"], []).append(f)
+    pairs = [rs[:2] for rs in by_study.values() if len(rs) >= 2 and rs[0]["value"] != rs[1]["value"]][:2]
+    assert len(pairs) == 2
+    made = []
+    for i, (a, b) in enumerate(pairs):
+        lo, hi = sorted((a, b), key=lambda r: r["value"])
+        first, second = (lo, hi) if i == 0 else (hi, lo)          # 0: decrease, 1: increase
+        change = round((first["value"] - second["value"]) / second["value"] * 100, 1)
+        fid = f"F{900 + i}"
+        w["facts"].append({"id": fid, "kind": "comparison", "role": "background", "questions": [],
+                           "results": [first["id"], second["id"]], "change": {"value": change, "unit": "%"}})
+        made.append((fid, change))
+    assert made[0][1] < 0 < made[1][1]
+    return w, made
+
+
+def test_comparisons_decrease_and_increase_pass_the_check_and_wrong_words_fail():
+    import copy
+
+    from paperbuilder import checkstep, planmake, write
+    data, w, _, _ = chain(0, 1)
+    w, made = with_comparisons(w)
+    assert formats.validate(w, "world") == [] and formats.recheck(w, data) == {}
+    plans = planmake.make(w, data, 1)
+    placed = {pl["fact"] for p in plans for s in p["sections"] for g in s["paragraphs"] for pl in g["placements"]}
+    assert {fid for fid, _ in made} <= placed
+    drafts = write.draft_all(plans, w, write.FakeWriter())
+    for d, p in zip(drafts, plans):
+        assert [str(x) for x in checkstep.problems(d, p, w)] == [], p["paper"]
+        assert formats.validate(checkstep.fill(d, p, w), "paper") == []
+    # the same size with the opposite word fails; so does a span that gives no direction
+    for fid, change in made:
+        i = next(i for i, d in enumerate(drafts) if any(f"⟦{fid}" in g["text"] for g in d["paragraphs"]))
+        good, wrong = ("lower", "higher") if change < 0 else ("higher", "lower")
+        for replacement, words in ((wrong, f"says {wrong}"), ("different", "not which way")):
+            d = copy.deepcopy(drafts[i])
+            g = next(g for g in d["paragraphs"] if f"⟦{fid}" in g["text"])
+            assert good in g["text"]
+            g["text"] = g["text"].replace(f"% {good}", f"% {replacement}")
+            probs = [x for x in checkstep.problems(d, plans[i], w) if x.check == "direction"]
+            assert probs and words in probs[0].message, (fid, replacement, [str(x) for x in probs])
