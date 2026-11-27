@@ -5,6 +5,7 @@ description = "Build synthetic computer-science paper datasets from questions an
 requires-python = ">=3.13"
 dependencies = [
     "pysbd>=0.3.4",
+    "jsonschema==4.25.1",
     "pyyaml==6.0.3",
 ]
 

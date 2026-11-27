@@ -1,0 +1,800 @@
+{
+ "format": "paperbuilder.world/1",
+ "dataset": "caching-demo",
+ "seed": 7,
+ "schema": {
+  "kinds": {
+   "paper": {
+    "year": {
+     "type": "year"
+    },
+    "venue": {
+     "type": "text"
+    }
+   },
+   "study": {
+    "year": {
+     "type": "year"
+    },
+    "paper": {
+     "type": "ref",
+     "ref": "paper"
+    },
+    "runs": {
+     "type": "count",
+     "range": [
+      1,
+      100
+     ]
+    }
+   },
+   "approach": {
+    "family": {
+     "type": "text"
+    }
+   },
+   "component": {
+    "part_of": {
+     "type": "ref",
+     "ref": "approach"
+    }
+   },
+   "workload": {
+    "requests": {
+     "type": "count",
+     "range": [
+      100000.0,
+      10000000.0
+     ]
+    },
+    "read_share": {
+     "type": "fraction",
+     "range": [
+      0,
+      1
+     ]
+    }
+   },
+   "condition": {
+    "cores": {
+     "type": "count",
+     "range": [
+      1,
+      256
+     ]
+    },
+    "ram_gb": {
+     "type": "number",
+     "range": [
+      1,
+      4096
+     ]
+    }
+   },
+   "measure": {
+    "unit": {
+     "type": "text"
+    },
+    "better": {
+     "type": "choice",
+     "choices": [
+      "lower",
+      "higher"
+     ]
+    }
+   }
+  },
+  "result_about": [
+   "approach",
+   "workload",
+   "condition"
+  ],
+  "measure_kind": "measure"
+ },
+ "entities": {
+  "p99 latency": {
+   "id": "p99 latency",
+   "kind": "measure",
+   "name": "p99 latency",
+   "aliases": [],
+   "fields": {
+    "unit": "ms",
+    "better": "lower",
+    "range": [
+     0.5,
+     200
+    ]
+   },
+   "new": false
+  },
+  "AdaptiveCache": {
+   "id": "AdaptiveCache",
+   "kind": "approach",
+   "name": "AdaptiveCache",
+   "aliases": [
+    "AC"
+   ],
+   "fields": {},
+   "new": false
+  },
+  "new:workload:q1": {
+   "id": "new:workload:q1",
+   "kind": "workload",
+   "name": "CDN edge trace",
+   "aliases": [
+    "CDN trace"
+   ],
+   "fields": {},
+   "new": true
+  },
+  "new:condition:q1": {
+   "id": "new:condition:q1",
+   "kind": "condition",
+   "name": "16-core server",
+   "aliases": [
+    "16 cores"
+   ],
+   "fields": {},
+   "new": true
+  },
+  "LRU": {
+   "id": "LRU",
+   "kind": "approach",
+   "name": "LRU",
+   "aliases": [],
+   "fields": {
+    "family": "recency"
+   },
+   "new": false
+  },
+  "throughput": {
+   "id": "throughput",
+   "kind": "measure",
+   "name": "throughput",
+   "aliases": [],
+   "fields": {
+    "unit": "req/s",
+    "better": "higher",
+    "range": [
+     100,
+     5000000
+    ]
+   },
+   "new": false
+  },
+  "read-heavy trace": {
+   "id": "read-heavy trace",
+   "kind": "workload",
+   "name": "read-heavy trace",
+   "aliases": [],
+   "fields": {
+    "read_share": 0.9
+   },
+   "new": false
+  },
+  "new:condition:q2": {
+   "id": "new:condition:q2",
+   "kind": "condition",
+   "name": "64 GB testbed",
+   "aliases": [
+    "64 GB"
+   ],
+   "fields": {},
+   "new": true
+  },
+  "new:approach:q2-1": {
+   "id": "new:approach:q2-1",
+   "kind": "approach",
+   "name": "ClockPro",
+   "aliases": [
+    "CP"
+   ],
+   "fields": {},
+   "new": true
+  },
+  "new:approach:q2-2": {
+   "id": "new:approach:q2-2",
+   "kind": "approach",
+   "name": "SegLRU",
+   "aliases": [
+    "SLRU"
+   ],
+   "fields": {},
+   "new": true
+  },
+  "new:approach:q2-3": {
+   "id": "new:approach:q2-3",
+   "kind": "approach",
+   "name": "TinyLFU",
+   "aliases": [
+    "TLFU"
+   ],
+   "fields": {},
+   "new": true
+  }
+ },
+ "papers": {
+  "P1": {
+   "id": "P1",
+   "title": "Paper 1 on caching",
+   "authors": [
+    "A. Author1"
+   ],
+   "year": 2015,
+   "venue": "EuroSys",
+   "studies": [
+    "S1"
+   ],
+   "cites": [],
+   "questions": [
+    "q1"
+   ]
+  },
+  "P2": {
+   "id": "P2",
+   "title": "Paper 2 on caching",
+   "authors": [
+    "A. Author2"
+   ],
+   "year": 2019,
+   "venue": "ATC",
+   "studies": [
+    "S2"
+   ],
+   "cites": [
+    "P1",
+    "P3"
+   ],
+   "questions": [
+    "q1"
+   ]
+  },
+  "P3": {
+   "id": "P3",
+   "title": "Paper 3 on caching",
+   "authors": [
+    "A. Author3"
+   ],
+   "year": 2018,
+   "venue": "FAST",
+   "studies": [
+    "S3"
+   ],
+   "cites": [
+    "P1"
+   ],
+   "questions": [
+    "q1"
+   ]
+  },
+  "P4": {
+   "id": "P4",
+   "title": "Paper 4 on caching",
+   "authors": [
+    "A. Author4"
+   ],
+   "year": 2024,
+   "venue": "OSDI",
+   "studies": [
+    "S4"
+   ],
+   "cites": [
+    "P1",
+    "P2",
+    "P3"
+   ],
+   "questions": [
+    "q1"
+   ]
+  },
+  "P5": {
+   "id": "P5",
+   "title": "Paper 5 on caching",
+   "authors": [
+    "A. Author5"
+   ],
+   "year": 2019,
+   "venue": "EuroSys",
+   "studies": [
+    "S5"
+   ],
+   "cites": [
+    "P1",
+    "P3"
+   ],
+   "questions": [
+    "q2"
+   ]
+  },
+  "P6": {
+   "id": "P6",
+   "title": "Paper 6 on caching",
+   "authors": [
+    "A. Author6"
+   ],
+   "year": 2022,
+   "venue": "ATC",
+   "studies": [],
+   "cites": [
+    "P1",
+    "P2",
+    "P3"
+   ],
+   "questions": [
+    "q2"
+   ]
+  },
+  "P7": {
+   "id": "P7",
+   "title": "Paper 7 on caching",
+   "authors": [
+    "A. Author7"
+   ],
+   "year": 2023,
+   "venue": "FAST",
+   "studies": [],
+   "cites": [
+    "P1",
+    "P2",
+    "P3"
+   ],
+   "questions": [
+    "q2"
+   ]
+  },
+  "P8": {
+   "id": "P8",
+   "title": "Paper 8 on caching",
+   "authors": [
+    "A. Author8"
+   ],
+   "year": 2024,
+   "venue": "OSDI",
+   "studies": [],
+   "cites": [
+    "P1",
+    "P2",
+    "P3"
+   ],
+   "questions": [
+    "q2"
+   ]
+  },
+  "P9": {
+   "id": "P9",
+   "title": "Paper 9 on caching",
+   "authors": [
+    "A. Author9"
+   ],
+   "year": 2025,
+   "venue": "EuroSys",
+   "studies": [],
+   "cites": [
+    "P1",
+    "P2",
+    "P3"
+   ],
+   "questions": [
+    "q3"
+   ]
+  },
+  "P10": {
+   "id": "P10",
+   "title": "Paper 10 on caching",
+   "authors": [
+    "A. Author10"
+   ],
+   "year": 2026,
+   "venue": "ATC",
+   "studies": [],
+   "cites": [
+    "P1",
+    "P2",
+    "P3"
+   ],
+   "questions": [
+    "q3"
+   ]
+  }
+ },
+ "studies": {
+  "S1": {
+   "id": "S1",
+   "paper": "P1",
+   "year": 2015,
+   "runs": 5,
+   "question": "q1"
+  },
+  "S2": {
+   "id": "S2",
+   "paper": "P2",
+   "year": 2019,
+   "runs": 10,
+   "question": "q1"
+  },
+  "S3": {
+   "id": "S3",
+   "paper": "P3",
+   "year": 2018,
+   "runs": 10,
+   "question": "q1"
+  },
+  "S4": {
+   "id": "S4",
+   "paper": "P4",
+   "year": 2024,
+   "runs": 3,
+   "question": "q1"
+  },
+  "S5": {
+   "id": "S5",
+   "paper": "P5",
+   "year": 2019,
+   "runs": 10,
+   "question": "q2"
+  }
+ },
+ "facts": [
+  {
+   "id": "R1",
+   "kind": "result",
+   "role": "evidence",
+   "questions": [
+    "q1"
+   ],
+   "study": "S1",
+   "about": {
+    "approach": "AdaptiveCache",
+    "workload": "new:workload:q1",
+    "condition": "new:condition:q1"
+   },
+   "measure": "p99 latency",
+   "value": 26.9,
+   "spread": 2.2,
+   "unit": "ms",
+   "without": null
+  },
+  {
+   "id": "R2",
+   "kind": "result",
+   "role": "evidence",
+   "questions": [
+    "q1"
+   ],
+   "study": "S1",
+   "about": {
+    "approach": "LRU",
+    "workload": "new:workload:q1",
+    "condition": "new:condition:q1"
+   },
+   "measure": "p99 latency",
+   "value": 53.7,
+   "spread": 3.2,
+   "unit": "ms",
+   "without": null
+  },
+  {
+   "id": "R3",
+   "kind": "result",
+   "role": "evidence",
+   "questions": [
+    "q1"
+   ],
+   "study": "S2",
+   "about": {
+    "approach": "AdaptiveCache",
+    "workload": "new:workload:q1",
+    "condition": "new:condition:q1"
+   },
+   "measure": "p99 latency",
+   "value": 29.0,
+   "spread": 0.8,
+   "unit": "ms",
+   "without": null
+  },
+  {
+   "id": "R4",
+   "kind": "result",
+   "role": "evidence",
+   "questions": [
+    "q1"
+   ],
+   "study": "S2",
+   "about": {
+    "approach": "LRU",
+    "workload": "new:workload:q1",
+    "condition": "new:condition:q1"
+   },
+   "measure": "p99 latency",
+   "value": 50.0,
+   "spread": 3.7,
+   "unit": "ms",
+   "without": null
+  },
+  {
+   "id": "R5",
+   "kind": "result",
+   "role": "evidence",
+   "questions": [
+    "q1"
+   ],
+   "study": "S3",
+   "about": {
+    "approach": "AdaptiveCache",
+    "workload": "new:workload:q1",
+    "condition": "new:condition:q1"
+   },
+   "measure": "p99 latency",
+   "value": 41.6,
+   "spread": 1.2,
+   "unit": "ms",
+   "without": null
+  },
+  {
+   "id": "R6",
+   "kind": "result",
+   "role": "evidence",
+   "questions": [
+    "q1"
+   ],
+   "study": "S3",
+   "about": {
+    "approach": "LRU",
+    "workload": "new:workload:q1",
+    "condition": "new:condition:q1"
+   },
+   "measure": "p99 latency",
+   "value": 43.1,
+   "spread": 1.8,
+   "unit": "ms",
+   "without": null
+  },
+  {
+   "id": "R7",
+   "kind": "result",
+   "role": "evidence",
+   "questions": [
+    "q1"
+   ],
+   "study": "S4",
+   "about": {
+    "approach": "AdaptiveCache",
+    "workload": "new:workload:q1",
+    "condition": "new:condition:q1"
+   },
+   "measure": "p99 latency",
+   "value": 56.5,
+   "spread": 4.3,
+   "unit": "ms",
+   "without": null
+  },
+  {
+   "id": "R8",
+   "kind": "result",
+   "role": "evidence",
+   "questions": [
+    "q1"
+   ],
+   "study": "S4",
+   "about": {
+    "approach": "LRU",
+    "workload": "new:workload:q1",
+    "condition": "new:condition:q1"
+   },
+   "measure": "p99 latency",
+   "value": 52.1,
+   "spread": 1.4,
+   "unit": "ms",
+   "without": null
+  },
+  {
+   "id": "R9",
+   "kind": "result",
+   "role": "evidence",
+   "questions": [
+    "q2"
+   ],
+   "study": "S5",
+   "about": {
+    "workload": "read-heavy trace",
+    "condition": "new:condition:q2",
+    "approach": "AdaptiveCache"
+   },
+   "measure": "throughput",
+   "value": 1683.0,
+   "spread": 108.0,
+   "unit": "req/s",
+   "without": null
+  },
+  {
+   "id": "R10",
+   "kind": "result",
+   "role": "evidence",
+   "questions": [
+    "q2"
+   ],
+   "study": "S5",
+   "about": {
+    "workload": "read-heavy trace",
+    "condition": "new:condition:q2",
+    "approach": "LRU"
+   },
+   "measure": "throughput",
+   "value": 1588.0,
+   "spread": 52.0,
+   "unit": "req/s",
+   "without": null
+  },
+  {
+   "id": "R11",
+   "kind": "result",
+   "role": "evidence",
+   "questions": [
+    "q2"
+   ],
+   "study": "S5",
+   "about": {
+    "workload": "read-heavy trace",
+    "condition": "new:condition:q2",
+    "approach": "new:approach:q2-1"
+   },
+   "measure": "throughput",
+   "value": 1281.0,
+   "spread": 49.0,
+   "unit": "req/s",
+   "without": null
+  },
+  {
+   "id": "R12",
+   "kind": "result",
+   "role": "evidence",
+   "questions": [
+    "q2"
+   ],
+   "study": "S5",
+   "about": {
+    "workload": "read-heavy trace",
+    "condition": "new:condition:q2",
+    "approach": "new:approach:q2-2"
+   },
+   "measure": "throughput",
+   "value": 1086.0,
+   "spread": 78.0,
+   "unit": "req/s",
+   "without": null
+  },
+  {
+   "id": "R13",
+   "kind": "result",
+   "role": "evidence",
+   "questions": [
+    "q2"
+   ],
+   "study": "S5",
+   "about": {
+    "workload": "read-heavy trace",
+    "condition": "new:condition:q2",
+    "approach": "new:approach:q2-3"
+   },
+   "measure": "throughput",
+   "value": 846.0,
+   "spread": 63.0,
+   "unit": "req/s",
+   "without": null
+  },
+  {
+   "id": "F1",
+   "kind": "setup",
+   "role": "background",
+   "questions": [],
+   "entity": "read-heavy trace",
+   "field": "read_share",
+   "value": 0.9
+  },
+  {
+   "id": "F2",
+   "kind": "citation",
+   "role": "background",
+   "questions": [],
+   "paper": "P2",
+   "cites": "P1",
+   "result": null,
+   "stance": "neutral"
+  }
+ ],
+ "questions": [
+  {
+   "id": "q1",
+   "text": "Does AdaptiveCache reduce p99 latency compared with LRU?",
+   "about": {
+    "approach": "AdaptiveCache",
+    "measure": "p99 latency"
+   },
+   "answer": {
+    "op": "compare",
+    "against": {
+     "approach": "LRU"
+    },
+    "studies": {
+     "improves": 3,
+     "no_effect": 1,
+     "worsens": 0
+    },
+    "pooled_change": {
+     "value": -18,
+     "unit": "%"
+    }
+   },
+   "evidence_level": true,
+   "overclaiming_papers": 1,
+   "papers": [
+    "P1",
+    "P2",
+    "P3",
+    "P4"
+   ],
+   "facts": [
+    "R1",
+    "R2",
+    "R3",
+    "R4",
+    "R5",
+    "R6",
+    "R7",
+    "R8"
+   ]
+  },
+  {
+   "id": "q2",
+   "text": "Which approach has the highest throughput on the read-heavy workload?",
+   "about": {
+    "workload": "read-heavy trace",
+    "measure": "throughput"
+   },
+   "answer": {
+    "op": "best",
+    "among": "approach",
+    "item": "AdaptiveCache",
+    "margin_over_second": {
+     "value": 6,
+     "unit": "%"
+    }
+   },
+   "evidence_level": false,
+   "overclaiming_papers": 0,
+   "papers": [
+    "P5",
+    "P6",
+    "P7",
+    "P8"
+   ],
+   "facts": [
+    "R9",
+    "R10",
+    "R11",
+    "R12",
+    "R13"
+   ]
+  },
+  {
+   "id": "q3",
+   "text": "What energy use per request did the 2019 study report?",
+   "about": {
+    "study": {
+     "year": 2019
+    },
+    "measure": "energy per request"
+   },
+   "answer": {
+    "op": "absent"
+   },
+   "evidence_level": false,
+   "overclaiming_papers": 0,
+   "papers": [
+    "P9",
+    "P10"
+   ],
+   "facts": []
+  }
+ ]
+}

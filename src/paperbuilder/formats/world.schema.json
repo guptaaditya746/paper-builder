@@ -1,0 +1,632 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "paperbuilder/world.schema.json",
+  "title": "world.json: the invented world: entities with names, papers, studies, every fact, and the questions",
+  "description": "Made by the world step from solution.json and the input, then extended with distractors and background facts. Entity, study and result ids are kept from solution.json, so ops.recompute works on a world unchanged (formats.solution_from_world).",
+  "type": "object",
+  "required": [
+    "format",
+    "dataset",
+    "seed",
+    "schema",
+    "entities",
+    "papers",
+    "studies",
+    "facts",
+    "questions"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": "paperbuilder.world/1"
+    },
+    "dataset": {
+      "type": "string"
+    },
+    "seed": {
+      "type": "integer"
+    },
+    "schema": {
+      "$ref": "#/$defs/schema"
+    },
+    "entities": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/entity"
+      }
+    },
+    "papers": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/paper"
+      }
+    },
+    "studies": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/study"
+      }
+    },
+    "facts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/fact"
+      }
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/question"
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "role": {
+      "enum": [
+        "evidence",
+        "distractor",
+        "background"
+      ],
+      "description": "evidence: needed by a question; distractor: true near miss aimed at one question; background: used by no question"
+    },
+    "schema": {
+      "type": "object",
+      "required": [
+        "kinds",
+        "result_about",
+        "measure_kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kinds": {
+          "type": "object",
+          "description": "kind -> field -> field spec (built-in kinds paper and study included)",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/$defs/field"
+            }
+          }
+        },
+        "result_about": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "measure_kind": {
+          "type": "string"
+        }
+      }
+    },
+    "field": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "text",
+            "number",
+            "count",
+            "fraction",
+            "year",
+            "choice",
+            "ref"
+          ]
+        },
+        "range": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "ref": {
+          "type": "string",
+          "description": "the kind a ref field points to"
+        }
+      }
+    },
+    "entity": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "aliases",
+        "fields",
+        "new"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "description": "every entity has a name in the world"
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "other ways papers may write it: abbreviations, short forms"
+        },
+        "fields": {
+          "type": "object"
+        },
+        "new": {
+          "type": "boolean"
+        }
+      }
+    },
+    "paper": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "authors",
+        "year",
+        "venue",
+        "studies",
+        "cites",
+        "questions"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^P[0-9]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "authors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "year": {
+          "type": "integer"
+        },
+        "venue": {
+          "type": "string",
+          "minLength": 1
+        },
+        "studies": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "study ids this paper reports"
+        },
+        "cites": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "paper ids; only earlier or same-year papers"
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "questions whose papers include this one"
+        }
+      }
+    },
+    "study": {
+      "type": "object",
+      "required": [
+        "id",
+        "paper",
+        "year",
+        "runs",
+        "question"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "paper": {
+          "type": "string",
+          "description": "the paper that reports it; its year equals the study's year"
+        },
+        "year": {
+          "type": "integer"
+        },
+        "runs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "question": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "the question it was made for; null for distractor or background studies"
+        }
+      }
+    },
+    "fact": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "role",
+        "questions"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Za-z0-9-]*$",
+          "description": "results keep their solver id R<n>; other facts F<n> (or any unique id)"
+        },
+        "kind": {
+          "enum": [
+            "result",
+            "setup",
+            "citation",
+            "author_claim",
+            "comparison"
+          ]
+        },
+        "role": {
+          "$ref": "#/$defs/role"
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "questions this fact is evidence for (empty unless role is evidence)"
+        },
+        "near_miss_of": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "distractors: the question it is aimed at"
+        },
+        "differs_in": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "distractors: what differs from the evidence, e.g. [workload] or [study.year]"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "role": {
+                "const": "distractor"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "near_miss_of",
+              "differs_in"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "role": {
+                "const": "evidence"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "questions": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "role": {
+                "enum": [
+                  "distractor",
+                  "background"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "questions": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "result"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/result"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "setup"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/setup"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "citation"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/citation"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "author_claim"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/author_claim"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "comparison"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/comparison"
+          }
+        }
+      ]
+    },
+    "result": {
+      "description": "One reported number: as in solution.json. An ablation is a result with without set.",
+      "required": [
+        "study",
+        "about",
+        "measure",
+        "value",
+        "spread",
+        "unit",
+        "without"
+      ],
+      "properties": {
+        "study": {
+          "type": "string"
+        },
+        "about": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "measure": {
+          "type": "string"
+        },
+        "value": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "spread": {
+          "type": "number",
+          "minimum": 0
+        },
+        "unit": {
+          "type": "string"
+        },
+        "without": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "setup": {
+      "description": "A field value of an entity, e.g. a workload has 2M requests.",
+      "required": [
+        "entity",
+        "field",
+        "value"
+      ],
+      "properties": {
+        "entity": {
+          "type": "string"
+        },
+        "field": {
+          "type": "string"
+        },
+        "value": {}
+      }
+    },
+    "citation": {
+      "description": "Paper `paper` cites paper `cites`, optionally for one of its results, agreeing or disagreeing.",
+      "required": [
+        "paper",
+        "cites",
+        "result",
+        "stance"
+      ],
+      "properties": {
+        "paper": {
+          "type": "string"
+        },
+        "cites": {
+          "type": "string"
+        },
+        "result": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stance": {
+          "enum": [
+            "agrees",
+            "disagrees",
+            "neutral"
+          ]
+        }
+      }
+    },
+    "author_claim": {
+      "description": "A paper's conclusion. statement is op-shaped, e.g. {op: compare, about: {...}, against: {...}, direction: improves}. overclaims: it says more than the paper's own numbers show.",
+      "required": [
+        "paper",
+        "statement",
+        "overclaims"
+      ],
+      "properties": {
+        "paper": {
+          "type": "string"
+        },
+        "statement": {
+          "type": "object"
+        },
+        "overclaims": {
+          "type": "boolean"
+        }
+      }
+    },
+    "comparison": {
+      "description": "Derived by code from two results of the same study: change of the first against the second, in %.",
+      "required": [
+        "results",
+        "change"
+      ],
+      "properties": {
+        "results": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "change": {
+          "type": "object",
+          "required": [
+            "value",
+            "unit"
+          ],
+          "properties": {
+            "value": {
+              "type": "number"
+            },
+            "unit": {
+              "const": "%"
+            }
+          }
+        }
+      }
+    },
+    "question": {
+      "type": "object",
+      "required": [
+        "id",
+        "text",
+        "about",
+        "answer",
+        "evidence_level",
+        "overclaiming_papers",
+        "papers",
+        "facts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "about": {
+          "type": "object"
+        },
+        "answer": {
+          "type": "object",
+          "required": [
+            "op"
+          ],
+          "description": "the given answer, as in the input"
+        },
+        "evidence_level": {
+          "type": "boolean"
+        },
+        "overclaiming_papers": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "papers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "the question's papers (papers_per_question of them)"
+        },
+        "facts": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "ids of its evidence facts"
+        }
+      }
+    }
+  }
+}
