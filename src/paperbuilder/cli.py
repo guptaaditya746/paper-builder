@@ -19,6 +19,22 @@ def cmd_lint(path: str) -> int:
     return 0
 
 
+def cmd_solve(path: str) -> int:
+    from pathlib import Path
+
+    from paperbuilder import solve
+    from paperbuilder.schema import read_yaml
+    if cmd_lint(path):
+        return 1
+    data = read_yaml(Path(path).read_text(encoding="utf-8"))
+    sol, outcomes = solve.solve(data)
+    for o in outcomes:
+        print(f"{'ok  ' if o.ok else 'FAIL'} {o.question} ({o.op}): {o.message}")
+    dest = solve.write(sol, outcomes, Path("runs") / str(data["dataset"]))
+    print(f"\n{len(sol.studies)} studies, {len(sol.results)} results -> {dest}")
+    return 0 if all(o.ok for o in outcomes) else 1
+
+
 def later(name: str, phase: int):
     def run(path: str) -> int:
         code = cmd_lint(path)
@@ -30,6 +46,7 @@ def later(name: str, phase: int):
 
 COMMANDS = {
     "lint": ("check an input file and explain each problem", cmd_lint),
+    "solve": ("find facts that make every answer true, and check them", cmd_solve),
     "estimate": ("estimate model calls, tokens and cost of a build", later("estimate", 4)),
     "build": ("build the papers and the report", later("build", 4)),
     "report": ("write report.html for a finished build", later("report", 6)),

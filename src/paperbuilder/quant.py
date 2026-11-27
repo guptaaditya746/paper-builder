@@ -23,6 +23,7 @@ w["numbers"] = {"entities": {eid: {attr: value}}, "facts": {fact_id: {...}},
 """
 from __future__ import annotations
 
+import json
 import math
 import random
 from typing import Any
@@ -234,7 +235,11 @@ def errors(w: dict[str, Any], f: Field) -> list[str]:
 
 def pooled(rows: list[dict[str, Any]], eff: dict[str, Any]) -> dict[str, Any]:
     """Inverse-variance fixed-effect pool of estimates with 95% CIs (log scale for ratios), Cochran's Q and I^2 (%).
-    rows: [{"estimate", "ci_low", "ci_high"}], at least 2."""
+    rows: [{"estimate", "ci_low", "ci_high"}, optional "key"], at least 2. Rows pool only when they measure the same
+    thing: a row's "key" names its measure, unit and setting, and rows with different keys are refused."""
+    keys = {json.dumps(x["key"], sort_keys=True) for x in rows if "key" in x}
+    if len(keys) > 1 or (keys and any("key" not in x for x in rows)):
+        raise ValueError(f"refusing to pool results of different measures or settings: {sorted(keys)}")
     d = eff.get("decimals", 2)
     ratio = eff["scale"] == "ratio"
     tf = math.log if ratio else (lambda x: x)

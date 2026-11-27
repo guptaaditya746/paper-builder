@@ -85,3 +85,12 @@ def test_without_se_from_the_old_fixed_width_still_works() -> None:
     w = _world(g, 12)
     w["numbers"] = quant.make(w, g, 2)
     assert "basis" not in w["numbers"] and quant.errors(w, g) == []
+
+
+def test_pooled_refuses_rows_of_different_settings() -> None:
+    eff = {"scale": "ratio", "decimals": 3}
+    a = {"estimate": 0.8, "ci_low": 0.7, "ci_high": 0.9, "key": ["p99 latency", "ms", "16 cores"]}
+    b = {"estimate": 0.9, "ci_low": 0.8, "ci_high": 1.0, "key": ["p99 latency", "ms", "16 cores"]}
+    assert quant.pooled([a, b], eff)["studies"] == 2
+    with pytest.raises(ValueError, match="different measures or settings"):
+        quant.pooled([a, b | {"key": ["p99 latency", "ms", "64 cores"]}], eff)

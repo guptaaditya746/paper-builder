@@ -86,8 +86,8 @@ BAD = [
      "q1 › evidence_level", "cannot be evidence-level"),
     ("overclaiming on absent", _set(("q3", "overclaiming_papers"), 1),
      "q3 › overclaiming_papers", "only with compare and best"),
-    ("measure without direction", _set(("entities", "measure"), [{"name": "p99 latency", "unit": "ms"}]),
-     "entities › measure › p99 latency", "a measure needs better"),
+    ("measure without direction", _set(("entities", "measure"), [{"name": "tail latency", "unit": "ms"}]),
+     "entities › measure › tail latency", "a measure needs better"),
     ("dataset-wide setting in a question", _set(("q2", "years"), [2015, 2020]), "q2", "move it to defaults › years"),
     ("duplicate id", _set(("q2", "id"), "q1"), "questions › q1", 'the id "q1" is used twice'),
 ]

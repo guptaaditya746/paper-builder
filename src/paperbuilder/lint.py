@@ -184,7 +184,17 @@ def lint_text(text: str, name: str = "input") -> list[Problem]:
 
 
 def lint(data: Any) -> list[Problem]:
+    return check(data)[0]
+
+
+def check(data: Any) -> tuple[list[Problem], Ctx]:
+    """Problems, and the context (resolved schema, entities, defaults) the later steps build on."""
     ctx = Ctx()
+    ctx.problems = _check(ctx, data)
+    return ctx.problems, ctx
+
+
+def _check(ctx: Ctx, data: Any) -> list[Problem]:
     if not isinstance(data, dict):
         ctx.error("input", "the file should be a set of keys (dataset, seed, schema, questions, ...)",
                   "start from examples/caching-demo.yaml")
@@ -430,7 +440,9 @@ def _entities(ctx: Ctx, base: dict[str, Any], user: Any) -> None:
             if n in seen:
                 ctx.error(where, f'"{n}" is listed twice')
             seen.add(n)
-            sch.entities.setdefault(k, {})[n] = dict(e) if isinstance(e, dict) else {"name": n}
+            # a name the base schema already has: your fields add to (or override) the base's
+            base_e = sch.entities.get(k, {}).get(n, {})
+            sch.entities.setdefault(k, {})[n] = base_e | (dict(e) if isinstance(e, dict) else {"name": n})
     # check every entity's fields once all names are known (references may point forward)
     for k, named in sch.entities.items():
         fields = sch.kinds.get(k, {})

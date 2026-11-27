@@ -1,14 +1,18 @@
 """Ops: the answer types. Each op documents the answer shape it expects (docs/ops.md) and checks it here.
 
-Phase 1 has the shape checks only; solving (answer -> facts) and recomputing (facts -> answer) come in Phase 2.
-New ops are plugins: a class like `Op`, registered under the entry point group "paperbuilder.ops".
+Each op has three parts: check (the answer's shape, used by lint), solve (answer -> facts in the solution) and
+recompute (facts -> answer). The rules for reading facts back are in facts.py. New ops are plugins: a class like `Op`, registered under the entry point group "paperbuilder.ops".
 """
 from __future__ import annotations
 
+import copy
+import math
 from functools import cache
 from importlib.metadata import entry_points
 from typing import Any, ClassVar
 
+from paperbuilder import facts as F
+from paperbuilder.facts import Impossible, NotYet
 from paperbuilder.schema import BUILTIN_KINDS, WITHOUT, is_number
 
 DIRECTIONS = ("improves", "no_effect", "worsens")
@@ -29,6 +33,28 @@ class Op:
         if self.needs_measure:
             measure(ctx, about, where, self.name)
         result_kinds_only(ctx, about, where, self.name)
+
+    def solve(self, sc, q: dict[str, Any]) -> None:
+        """Add facts to sc.sol that make q's answer true, or raise Impossible with a reason."""
+        raise NotYet(f"{self.name} questions")
+
+    def recompute(self, sc, q: dict[str, Any], sol: F.Solution) -> dict[str, Any]:
+        """The answer as read back from the facts in sol."""
+        raise NotYet(f"{self.name} questions")
+
+    def differences(self, given: dict[str, Any], got: dict[str, Any]) -> list[str]:
+        """Plain-word differences between the given answer and the recomputed one; empty when they agree."""
+        return []
+
+    def matching(self, sc, q: dict[str, Any], sol: F.Solution) -> list[F.Result]:
+        return [r for r in sol.results if F.result_matches(sol, r, q["about"], sc.mk)]
+
+    def keep_if_right(self, sc, q: dict[str, Any], trial: F.Solution) -> bool:
+        """Keep the trial solution when the answer recomputed from it equals the given answer."""
+        if self.differences(q["answer"], self.recompute(sc, q, trial)):
+            return False
+        sc.sol = trial
+        return True
 
 
 # ------------------------------------------------------------------ helpers
@@ -111,6 +137,28 @@ def kind_key(ctx, w: str, kind: Any, about: dict[str, Any], *, builtin: bool = F
                   f"remove {kind} from about")
         return False
     return True
+
+
+def same_number(given: Any, got: Any) -> bool:
+    """got, rounded to the decimals given was written with, equals given."""
+    return got is not None and F.rounded(got, F.decimals_of(given)) == float(given)
+
+
+def name_of(sol: F.Solution, eid: str) -> str:
+    e = sol.entities.get(eid)
+    return (e.name if e and e.name else eid)
+
+
+def sd_for(rng, value: float, d: int) -> float:
+    """A reported standard deviation of 2-10% of the value, at the value's decimals (at least one last digit)."""
+    return max(F.rounded(value * rng.uniform(0.02, 0.10), d), 10.0 ** -d)
+
+
+def pct(y: float) -> float:
+    return (math.exp(y) - 1) * 100
+
+
+YMAX = math.log(3)       # a study's change is at most 3x either way
 
 
 # ------------------------------------------------------------------ built-in ops
@@ -199,6 +247,130 @@ class Compare(Op):
         if total is None:
             change(ctx, w + " › pooled_change", ans["pooled_change"])
 
+    def solve(self, sc, q):
+        qid, about, ans = str(q["id"]), q["about"], q["answer"]
+        _, m, (lo, hi) = sc.measure(about)
+        sign = -1 if m["better"] == "lower" else 1
+        against = ans["against"]
+        wo = against.get(WITHOUT)
+        if wo is not None:
+            sc.named("component", wo)
+        side_a = sc.setting(qid, about)
+        side_b = dict(side_a) | {k: sc.named(k, v) for k, v in against.items() if k != WITHOUT}
+        counts = {d: int(ans["studies"].get(d, 0)) for d in DIRECTIONS}
+        p = float(ans["pooled_change"]["value"])
+        target = math.log(1 + p / 100)
+        study_f = dict(about.get("study") or {})
+        reach = [math.inf, -math.inf]
+        for attempt in range(sc_attempts()):
+            rng = sc.rng(qid, attempt)
+            outs = [d for d in DIRECTIONS for _ in range(counts[d])]
+            rng.shuffle(outs)
+            runs = [int(study_f.get("runs", rng.choice((3, 5, 10)))) for _ in outs]
+            cvs = [(rng.uniform(0.02, 0.10), rng.uniform(0.02, 0.10)) for _ in outs]
+            ses = [math.sqrt((a * a + b * b) / r) for (a, b), r in zip(cvs, runs)]
+            boxes = []
+            for d, se in zip(outs, ses):
+                if d == "no_effect":
+                    boxes.append((-0.9 * F.Z * se, 0.9 * F.Z * se))
+                else:
+                    s = sign if d == "improves" else -sign
+                    a, b = 1.1 * F.Z * se, YMAX
+                    boxes.append((a, b) if s > 0 else (-b, -a))
+            if any(a >= b for a, b in boxes):
+                continue
+            ws = [1 / se ** 2 for se in ses]
+            W = sum(ws)
+            L = sum(w * a for w, (a, _) in zip(ws, boxes)) / W
+            H = sum(w * b for w, (_, b) in zip(ws, boxes)) / W
+            reach = [min(reach[0], L), max(reach[1], H)]
+            if not L <= target <= H:
+                continue
+            y0 = [rng.uniform(a, b) for a, b in boxes]
+
+            def mean(lam: float) -> float:
+                return sum(w * min(max(y + lam, a), b) for w, y, (a, b) in zip(ws, y0, boxes)) / W
+
+            a_, b_ = -2 * YMAX, 2 * YMAX
+            for _ in range(80):
+                mid = (a_ + b_) / 2
+                a_, b_ = (mid, b_) if mean(mid) < target else (a_, mid)
+            ys = [min(max(y + b_, a), b) for y, (a, b) in zip(y0, boxes)]
+            trial = copy.deepcopy(sc.sol)
+            ok = True
+            level = math.log(lo) + rng.uniform(0.2, 0.8) * (math.log(hi) - math.log(lo))   # one level per setting
+            for y, r, (cva, cvb) in zip(ys, runs, cvs):
+                lo_b, hi_b = max(lo, lo / math.exp(y)), min(hi, hi / math.exp(y))
+                if lo_b >= hi_b:
+                    ok = False
+                    break
+                # each study near the setting's level (within about +-30%), inside the range
+                mb = min(max(math.exp(level + rng.uniform(-0.3, 0.3)), lo_b), hi_b)
+                ma = mb * math.exp(y)
+                d = F.report_decimals(min(ma, mb))
+                va, vb = F.rounded(ma, d), F.rounded(mb, d)
+                if va <= 0 or vb <= 0:
+                    ok = False
+                    break
+                st = trial.add_study(qid, int(study_f.get("year", rng.randint(*sc.ctx.defaults["years"]))), r,
+                                     about.get("paper"))
+                unit = str(m["unit"])
+                trial.add_result(study=st.id, about=dict(side_a), measure=str(about[sc.mk]), value=va,
+                                 spread=max(F.rounded(va * cva, d), 10.0 ** -d), unit=unit, questions=[qid])
+                trial.add_result(study=st.id, about=dict(side_b), measure=str(about[sc.mk]), value=vb,
+                                 spread=max(F.rounded(vb * cvb, d), 10.0 ** -d), unit=unit, without=wo,
+                                 questions=[qid])
+            if ok and self.keep_if_right(sc, q, trial):
+                return
+        said = ", ".join(f"{n} {d.replace('_', ' ')}" for d, n in counts.items() if n)
+        if reach[0] > reach[1]:
+            raise Impossible(f"no numbers fit these studies ({said}) within the measure's range")
+        if not reach[0] <= target <= reach[1]:
+            raise Impossible(f"a pooled change of {p:+g}% is not possible with these studies ({said}): they can "
+                             f"pool to between about {pct(reach[0]):+.0f}% and {pct(reach[1]):+.0f}%. Change "
+                             "pooled_change, or the number of studies per outcome")
+        raise Impossible(f"no numbers found that round to a pooled change of {p:+g}% after {sc_attempts()} tries; "
+                         "give pooled_change with fewer decimals, or change the seed")
+
+    def recompute(self, sc, q, sol):
+        about, ans = q["about"], q["answer"]
+        m = sc.ctx.names(sc.mk)[str(about[sc.mk])]
+        against = ans["against"]
+        wo = against.get(WITHOUT)
+        change_kinds = [k for k in against if k != WITHOUT]
+        counts = dict.fromkeys(DIRECTIONS, 0)
+        pairs = []
+        for a in self.matching(sc, q, sol):
+            for b in sol.results:
+                if b is a or b.study != a.study or b.measure != a.measure or b.without != wo:
+                    continue
+                if any(b.about.get(k) != str(against[k]) for k in change_kinds):
+                    continue
+                if any(b.about.get(k) != v for k, v in a.about.items() if k not in change_kinds):
+                    continue
+                y, se = F.log_ratio(a, b, sol.studies[a.study].runs)
+                counts[F.outcome(y, se, m["better"])] += 1
+                key = [a.measure, a.unit, sorted((k, v) for k, v in a.about.items() if k not in change_kinds)]
+                pairs.append((y, se, key))
+        if not pairs:
+            return {"studies": counts, "pooled_change": None, "direction": None}
+        total = sum(counts.values())
+        direction = next((d for d in DIRECTIONS if counts[d] == total), "mixed")
+        return {"studies": counts, "pooled_change": {"value": F.pooled_percent(pairs), "unit": "%"},
+                "direction": direction}
+
+    def differences(self, given, got):
+        out = []
+        want = {d: int(given["studies"].get(d, 0)) for d in DIRECTIONS}
+        if got["studies"] != want:
+            out.append(f"studies are {got['studies']}, not {want}")
+        pc = got.get("pooled_change")
+        if pc is None or not same_number(given["pooled_change"]["value"], pc["value"]):
+            out.append(f"pooled change is {pc and round(pc['value'], 3)}%, not {given['pooled_change']['value']}%")
+        if "direction" in given and got.get("direction") != given["direction"]:
+            out.append(f"direction is {got.get('direction')}, not {given['direction']}")
+        return out
+
 
 class Best(Op):
     name = "best"
@@ -218,7 +390,83 @@ class Best(Op):
                 ctx.check_name(among, ans["item"], w + " › item")
             else:
                 ctx.error(w + " › item", "item should be one name")
-        change(ctx, w + " › margin_over_second", ans["margin_over_second"], positive=True)
+        x = change(ctx, w + " › margin_over_second", ans["margin_over_second"], positive=True)
+        m = ctx.measure_of(about)
+        if x is not None and m is not None and m.get("better") == "lower" and x >= 100:
+            ctx.error(w + " › margin_over_second", f"{m['name']} is better when lower, so the best can be at most "
+                      f"100% below the second; {x:g}% would need a value of zero or less", "use a margin below 100%")
+        if q.get("evidence_level") is True and papers < 2:
+            ctx.error(where + " › evidence_level", "with one paper, that paper states the answer",
+                      "set papers_per_question: 2 or more, or evidence_level: false")
+
+    def solve(self, sc, q):
+        qid, about, ans = str(q["id"]), q["about"], q["answer"]
+        _, m, (lo, hi) = sc.measure(about)
+        among = ans["among"]
+        lower = m["better"] == "lower"
+        margin = float(ans["margin_over_second"]["value"]) / 100
+        spread = q.get("evidence_level") is True
+        setting = sc.setting(qid, about, skip=(among,))
+        item = sc.named(among, ans["item"])
+        study_f = dict(about.get("study") or {})
+        for attempt in range(sc_attempts()):
+            rng = sc.rng(qid, attempt)
+            k = rng.randint(4 if spread else 3, 5)
+            named = [n for n in sc.ctx.names(among) if n != item]
+            rng.shuffle(named)
+            rivals = [sc.named(among, n) for n in named[:k - 1]]
+            rivals += [sc.new(among, f"{qid}-{i}") for i in range(1, k - len(rivals))]
+            # ratios to the best: second by the margin, the others further behind
+            factors = [1.0, 1 / (1 - margin) if lower else 1 / (1 + margin)]
+            for _ in rivals[1:]:
+                step = 1 + rng.uniform(0.04, 0.4)
+                factors.append(factors[-1] * (step if lower else 1 / step))
+            span_lo, span_hi = min(factors), max(factors)
+            v_lo, v_hi = lo / span_lo, hi / span_hi
+            if v_lo >= v_hi:
+                continue
+            best = math.exp(rng.uniform(math.log(v_lo), math.log(v_hi)))
+            values = [best * f for f in factors]
+            d = F.report_decimals(min(values))
+            values = [F.rounded(v, d) for v in values]
+            ids = [item] + rivals
+            trial = copy.deepcopy(sc.sol)
+            groups = ([[0] + list(range(2, len(ids), 2)), [1] + list(range(3, len(ids), 2))] if spread
+                      else [list(range(len(ids)))])
+            for g in groups:
+                st = trial.add_study(qid, int(study_f.get("year", rng.randint(*sc.ctx.defaults["years"]))),
+                                     int(study_f.get("runs", rng.choice((3, 5, 10)))), about.get("paper"))
+                for i in g:
+                    trial.add_result(study=st.id, about=setting | {among: ids[i]}, measure=str(about[sc.mk]),
+                                     value=values[i], spread=sd_for(rng, values[i], d), unit=str(m["unit"]),
+                                     questions=[qid])
+            if self.keep_if_right(sc, q, trial):
+                return
+        raise Impossible(f"a margin of {ans['margin_over_second']['value']}% does not fit the range of "
+                         f"{about[sc.mk]} ({lo:g}–{hi:g} {m['unit']}); lower the margin or widen the measure's range")
+
+    def recompute(self, sc, q, sol):
+        ans = q["answer"]
+        lower = sc.ctx.names(sc.mk)[str(q["about"][sc.mk])]["better"] == "lower"
+        by: dict[str, list[float]] = {}
+        for r in self.matching(sc, q, sol):
+            if ans["among"] in r.about:
+                by.setdefault(r.about[ans["among"]], []).append(r.value)
+        if len(by) < 2:
+            return {"item": None, "margin_over_second": None, "items": len(by)}
+        means = sorted(((sum(v) / len(v), e) for e, v in by.items()), reverse=not lower)
+        (b, e1), (s, _) = means[0], means[1]
+        margin = (s - b) / s * 100 if lower else (b - s) / s * 100
+        return {"item": name_of(sol, e1), "margin_over_second": {"value": margin, "unit": "%"}, "items": len(by)}
+
+    def differences(self, given, got):
+        out = []
+        if got.get("item") != str(given["item"]):
+            out.append(f"the best is {got.get('item')}, not {given['item']}")
+        mg = got.get("margin_over_second")
+        if mg is None or not same_number(given["margin_over_second"]["value"], mg["value"]):
+            out.append(f"margin is {mg and round(mg['value'], 3)}%, not {given['margin_over_second']['value']}%")
+        return out
 
 
 class Lookup(Op):
@@ -237,6 +485,46 @@ class Lookup(Op):
         if open_ and "study" not in about:
             ctx.warn(where + " › about", f"about leaves {', '.join(open_)} open, so it may match more than one result",
                      f"add {', '.join(open_)} or a study (e.g. study: {{year: 2021}}) to about")
+
+    def solve(self, sc, q):
+        qid, about, ans = str(q["id"]), q["about"], q["answer"]
+        _, m, _ = sc.measure(about)
+        setting = sc.setting(qid, about)
+        value = float(ans["value"])
+        d = F.decimals_of(ans["value"])
+        study_f = dict(about.get("study") or {})
+        for attempt in range(sc_attempts()):
+            rng = sc.rng(qid, attempt)
+            trial = copy.deepcopy(sc.sol)
+            st = trial.add_study(qid, int(study_f.get("year", rng.randint(*sc.ctx.defaults["years"]))),
+                                 int(study_f.get("runs", rng.choice((3, 5, 10)))), about.get("paper"))
+            spread = float(ans["spread"]) if "spread" in ans else sd_for(rng, value, d)
+            trial.add_result(study=st.id, about=setting, measure=str(about[sc.mk]), value=value, spread=spread,
+                             unit=str(m["unit"]), questions=[qid])
+            if self.keep_if_right(sc, q, trial):
+                return
+        n = len(self.matching(sc, q, sc.sol))
+        raise Impossible(f"{n} result(s) from other questions already match this about, so one value cannot be "
+                         "looked up; make about more specific (e.g. add a study year)")
+
+    def recompute(self, sc, q, sol):
+        rs = self.matching(sc, q, sol)
+        if len(rs) != 1:
+            return {"matches": len(rs)}
+        r = rs[0]
+        return {"value": r.value, "unit": r.unit, "spread": r.spread}
+
+    def differences(self, given, got):
+        if "matches" in got:
+            return [f"{got['matches']} results match about, not exactly one"]
+        out = []
+        if not same_number(given["value"], got["value"]):
+            out.append(f"value is {got['value']}, not {given['value']}")
+        if str(given["unit"]) != got["unit"]:
+            out.append(f"unit is {got['unit']}, not {given['unit']}")
+        if "spread" in given and not same_number(given["spread"], got["spread"]):
+            out.append(f"spread is {got['spread']}, not {given['spread']}")
+        return out
 
 
 class Trend(Op):
@@ -334,6 +622,23 @@ class Absent(Op):
     name = "absent"
     evidence_level = False
     needs_measure = False
+
+    def solve(self, sc, q):
+        n = len(self.matching(sc, q, sc.sol))
+        if n:
+            raise Impossible(f"{n} result(s) made for other questions already answer this; change about, or the "
+                             "other questions")
+
+    def recompute(self, sc, q, sol):
+        return {"matches": len(self.matching(sc, q, sol))}
+
+    def differences(self, given, got):
+        return [f"{got['matches']} result(s) report it"] if got["matches"] else []
+
+
+def sc_attempts() -> int:
+    from paperbuilder.solve import ATTEMPTS
+    return ATTEMPTS
 
 
 BUILTIN: dict[str, Op] = {o.name: o for o in (Compare(), Best(), Lookup(), Trend(), List(), Count(), Conflict(),
