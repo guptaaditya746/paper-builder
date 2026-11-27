@@ -334,13 +334,15 @@ class Reader:
         return {"read": ok, "calls": calls, "dropped": dropped, "repaired": 0}
 
 
-ADDITION_COLUMNS = ["id", "paper", "section", "paragraph", "quote", "sentence", "names", "label", "note"]
+ADDITION_COLUMNS = ["id", "paper", "section", "paragraph", "quote", "sentence", "names", "options", "label", "note"]
+ADDITION_LABELS = ("connecting", "true-unplanned", "false")
 
 
 def export_additions(readclaims_files: list[Any], papers: list[Any], world: dict[str, Any], path: str | Path
                      ) -> dict[str, Any]:
-    """A CSV of every addition for hand labels. label: 'connecting' (harmless connecting text) or 'fact' (states
-    something about a world entity the plan did not plant). One row per distinct quote position."""
+    """A CSV of every addition for hand labels. label, one of ADDITION_LABELS: 'connecting' (harmless connecting
+    text), 'true-unplanned' (a true statement about a world entity that the plan did not plant), 'false' (a
+    statement about a world entity that the world contradicts). One row per distinct quote position."""
     import csv
     rcs = [_load_json(x) for x in readclaims_files]
     by_paper = {p["paper"]: p for p in (_load_json(x) for x in papers)}
@@ -356,7 +358,8 @@ def export_additions(readclaims_files: list[Any], papers: list[Any], world: dict
             b = min([x for x in (text.find(". ", c["end"]), text.find("\n", c["end"])) if x >= 0] or [len(text)])
             rows.append({"id": c["id"], "paper": rc["paper"], "section": c["section"], "paragraph": c["paragraph"],
                          "quote": c["quote"], "sentence": text[a:b + 1].strip(),
-                         "names": "; ".join(names.get(e, e) for e in c["entities"]), "label": "", "note": ""})
+                         "names": "; ".join(names.get(e, e) for e in c["entities"]),
+                         "options": " / ".join(ADDITION_LABELS), "label": "", "note": ""})
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     with p.open("w", newline="", encoding="utf-8") as fh:

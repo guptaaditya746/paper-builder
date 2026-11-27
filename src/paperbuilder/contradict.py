@@ -93,6 +93,14 @@ class World:
             return []
         return list(dict.fromkeys(self.by_name[m.group()] for m in self.rx.finditer(norm(s))))
 
+    def loose_measure(self, words: str | None) -> str | None:
+        """The one measure all of whose name words appear in `words` ("tail latency measured as p99" names
+        p99 latency); None when no measure or more than one fits."""
+        toks = set(re.findall(r"\w+", norm(words or "")))
+        hits = [eid for eid, e in self.ents.items() if e["kind"] == self.mk
+                and any(set(re.findall(r"\w+", norm(n))) <= toks for n in [e["name"], *e.get("aliases", [])] if n)]
+        return hits[0] if len(hits) == 1 else None
+
     def id_of(self, name: Any) -> str | None:
         if name is None:
             return None
@@ -185,6 +193,7 @@ class _Paper:
         self.judged: set[str] = set()
         self.intended_ids: set[str] = set()
         self.linked: dict[str, str] = {}          # claim id -> how it was linked: words | plan | citation
+        self.judgeable: set[str] = set()           # linked to a world entity and giving a value or a direction
         self.refs = {r["number"]: r["paper"] for r in paper.get("references", [])}
         self.placed = {pl["fact"]: g["id"] for s in (plan or {}).get("sections", []) for g in s["paragraphs"]
                        for pl in g["placements"]}
@@ -216,6 +225,8 @@ class _Paper:
         return {
             "format": FORMAT, "paper": self.pid, "notes": notes,
             "counts": {"claims": n_claims, "judged": len(self.judged), "linked": len(self.linked),
+                       "judgeable": len(self.judgeable), "judgeable_judged": len(self.judgeable & self.judged),
+                       "contradicted": len({x for f in self.findings for x in f["claims"]}),
                        "linked_by": dict(Counter(self.linked.values())),
                        "unmatched": reasons["no world entity"], "not_judged": len(self.unjudged),
                        "findings": len(self.findings), "intended": sum(len(i["claims"]) for i in self.intended)},
@@ -328,8 +339,13 @@ class _Paper:
         r = Resolved(self.W, c)
         if r.main is not None:
             self.linked[c["id"]] = "words"
+            self._fill_measure(r, c)
+            if c["value"] is not None or c["direction"] is not None:
+                self.judgeable.add(c["id"])
         elif self._plan_link(r, c):
             self.linked[c["id"]] = "plan"
+            if c["value"] is not None or c["direction"] is not None:
+                self.judgeable.add(c["id"])
         else:
             cited = [self.refs[int(n)] for n in re.findall(r"\[(\d+)\]", c["quote"]) if int(n) in self.refs]
             if cited:
@@ -351,6 +367,28 @@ class _Paper:
         elif not any(u["claim"] == c["id"] for u in self.unjudged):
             self._skip(c, "nothing to check")
         return r
+
+    def _span_results(self, c: dict[str, Any]) -> list[dict[str, Any]]:
+        """The result facts of the planted spans a (non-addition) claim sits in; a comparison gives its first result."""
+        if c.get("addition"):
+            return []
+        out = []
+        for sid in c["spans"]:
+            f = self.W.facts.get(sid.split("#")[0])
+            r0 = self.W.facts.get(f["results"][0]) if f and f["kind"] == "comparison" else f
+            if r0 is not None and r0["kind"] == "result":
+                out.append(r0)
+        return out
+
+    def _fill_measure(self, r: Resolved, c: dict[str, Any]) -> None:
+        """A claim linked by its words but whose measure words name no measure exactly: take the one measure whose
+        name words all appear in them, else the measure of the planted result span it sits in (same subject)."""
+        if r.measure is not None or (c["value"] is None and c["direction"] is None):
+            return
+        r.measure = self.W.loose_measure(f"{c['measure'] or ''} {c['unit'] or ''}")
+        if r.measure is None:
+            ms = {x["measure"] for x in self._span_results(c) if r.main in x["about"].values()}
+            r.measure = ms.pop() if len(ms) == 1 else None
 
     def _plan_link(self, r: Resolved, c: dict[str, Any]) -> bool:
         """A claim wholly inside one planted result or comparison span names its subject only by reference ("the
@@ -447,8 +485,13 @@ class _Paper:
     def _setup_value(self, r: Resolved, dec: int) -> bool:
         c = r.c
         fld = (c["measure"] or "").strip().lower().replace("_", " ")
-        fields = {k.lower().replace("_", " "): (k, v) for k, v in self.W.ents[r.main]["fields"].items()}
-        if not fld or fld not in fields or not isinstance(fields[fld][1], (int, float)):
+        fields = {k.lower().replace("_", " "): (k, v) for k, v in self.W.ents[r.main]["fields"].items()
+                  if isinstance(v, (int, float)) and not isinstance(v, bool)}
+        if fld not in fields:          # the field whose words all appear in the claim's measure and unit words
+            toks = set(re.findall(r"\w+", norm(f"{c['measure'] or ''} {c['unit'] or ''}")))
+            hits = [f for f in fields if set(f.split()) <= toks or (f.endswith("s") and set(f[:-1].split()) <= toks)]
+            fld = hits[0] if len(hits) == 1 else ""
+        if not fld:
             self._skip(c, "no world measure or field for this number")
             return False
         k, world = fields[fld]
@@ -761,6 +804,11 @@ def rates(results: list[dict[str, Any]], papers: list[dict[str, Any]]) -> dict[s
                           "judged": _rate(sum(r["counts"]["judged"] for r in results), claims),
                           "unmatched": _rate(sum(r["counts"]["unmatched"] for r in results), claims),
                           "linked": _rate(sum(r["counts"].get("linked", 0) for r in results), claims),
+                          "judgeable": sum(r["counts"].get("judgeable", 0) for r in results),
+                          "judgeable_judged": _rate(sum(r["counts"].get("judgeable_judged", 0) for r in results),
+                                                    sum(r["counts"].get("judgeable", 0) for r in results)),
+                          "contradicted": _rate(sum(r["counts"].get("contradicted", 0) for r in results),
+                                                sum(r["counts"].get("judgeable", 0) for r in results)),
                           "linked_by": dict(sum((Counter(r["counts"].get("linked_by", {})) for r in results),
                                                 Counter()))},
     }

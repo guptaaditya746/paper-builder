@@ -54,7 +54,8 @@ def test_control_files_follow_the_reader_claims_schema():
 def test_example_reader_claims_have_no_contradictions():
     res = run(*demo())
     assert res["findings"] == [] and res["intended"] == []
-    assert res["counts"] == {"claims": 6, "judged": 4, "linked": 6, "linked_by": {"words": 6}, "unmatched": 0,
+    assert res["counts"] == {"claims": 6, "judged": 4, "linked": 6, "linked_by": {"words": 6}, "judgeable": 4,
+                             "judgeable_judged": 4, "contradicted": 0, "unmatched": 0,
                              "not_judged": 2, "findings": 0,
                              "intended": 0}
     assert {u["claim"] for u in res["unjudged"]} == {"P1-setup-1-c1", "P1-concl-1-c2"}     # nothing to check
@@ -295,3 +296,24 @@ def test_check_files_writes_one_file_per_paper(tmp_path):
     out = json.loads((tmp_path / "contradictions-caching-demo-P1.json").read_text(encoding="utf-8"))
     assert out == results[0] and formats.validate(out, "contradictions") == []
     assert rates["contradictions"] == 1 and out["notes"][0].startswith("control: value")
+
+
+def test_loosely_worded_measure_and_field_are_still_judged():
+    """'tail latency measured as p99' names p99 latency (all its words are there); 'cores in total' with unit
+    'cores' names the field cores. Wrong values in both are caught."""
+    p, rc = demo()
+    c = next(c for c in rc["claims"] if c["id"] == "P1-res-1-c1")
+    c.update(measure="tail latency measured as p99", value=99.0)
+    res = run(p, rc)
+    assert [f["kind"] for f in res["findings"]] == ["world_value"] and res["counts"]["contradicted"] == 1
+    W = X.World(WORLD)
+    assert W.loose_measure("tail latency measured as p99") == "p99 latency" and W.loose_measure("latency") is None
+
+    # a setup value: the field read_share is named by the words "read share" in the claim's measure
+    p, rc = demo()
+    c = next(c for c in rc["claims"] if c["id"] == "P1-res-1-c2")
+    c.update(kind="setup", subject="read-heavy trace", measure="its read share in total", unit=None, value=0.5,
+             spans=[], addition=True, entities=["read-heavy trace"])
+    res = run(p, rc)
+    f = [f for f in res["findings"] if f["claims"] == ["P1-res-1-c2"]]
+    assert f and f[0]["expected"] == 0.9 and f[0]["found"] == 0.5

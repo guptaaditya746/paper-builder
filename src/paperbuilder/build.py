@@ -275,8 +275,11 @@ def report_html(r: dict[str, Any]) -> str:
     row("Papers with a contradiction", _rate(co["papers_with_contradiction"])
         + e(f"; {co['contradictions']} in all, by kind {co['by_kind']}; intended overclaims "
             f"{co['intended']['overclaims']}"))
-    row("Reader claims linked to the world (what the contradiction check can judge)",
-        _rate(rc.get("linked", {})) + e(f"; by {rc.get('linked_by', {})}; judged {rc['judged']['k']}"))
+    jj = rc.get("judgeable_judged", {})
+    row("Contradictions per judgeable claim",
+        e(f"{rc.get('contradicted', {}).get('k', 0)} of {rc.get('judgeable', 0)} judgeable claims "
+          f"(linked to a world entity, with a value or direction); {jj.get('k', 0)} of them judged"))
+    row("Reader claims linked to the world", _rate(rc.get("linked", {})) + e(f"; by {rc.get('linked_by', {})}"))
     row("Model calls", e(", ".join(f"{k}: {v['calls']} ({v['cached']} cached, {v['rejected']} rejected)"
                                    for k, v in r["calls"].items())))
     row("Cost", e("unknown (a role has no price)" if r["cost_usd"] is None else f"${r['cost_usd']:.4f}"))

@@ -82,6 +82,21 @@
             "minimum": 0
           },
           "description": "linked claims per way: words, plan, citation"
+        },
+        "judgeable": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "reader claims linked to a world entity (words or plan) that give a value or a direction"
+        },
+        "judgeable_judged": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "judgeable claims that some rule checked"
+        },
+        "contradicted": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "reader claims in at least one finding"
         }
       }
     },
