@@ -607,6 +607,101 @@ class Lookup(Op):
         return out
 
 
+# ---- helpers of trend, list, count, conflict
+def no_all_any(about: dict[str, Any]) -> None:
+    """{all: [...]} / {any: [...]} in about are not solved yet."""
+    for v in about.values():
+        if isinstance(v, dict) and v and set(v) <= {"all", "any"}:
+            raise NotYet("all / any in about")
+
+
+def papers_of(sc, q: dict[str, Any]) -> int:
+    return int(q.get("papers_per_question", sc.ctx.defaults.get("papers_per_question", 4)))
+
+
+def runs_options(about: dict[str, Any]) -> tuple[int, ...]:
+    study_f = about.get("study") or {}
+    return (int(study_f["runs"]),) if "runs" in study_f else RUNS
+
+
+def without_of(sc, about: dict[str, Any]) -> str | None:
+    wo = about.get(WITHOUT)
+    return sc.named("component", wo) if wo is not None else None
+
+
+def measure_for(sc, about: dict[str, Any]) -> str:
+    """The measure of about; if about names none, the first known measure (the base schema's first, or, without a
+    base, the first the input names)."""
+    if sc.mk in about:
+        return str(about[sc.mk])
+    known = list(sc.ctx.names(sc.mk))
+    if not known:
+        raise Impossible(f"about names no {sc.mk} and none is known; add one under entities › {sc.mk}")
+    return known[0]
+
+
+def inside(rng, lo: float, hi: float) -> float:
+    """A value log-uniform in the middle 80% of [lo, hi] (on the log scale)."""
+    a, b = math.log(lo), math.log(hi)
+    return math.exp(rng.uniform(a + 0.1 * (b - a), b - 0.1 * (b - a)))
+
+
+def add_value(trial: F.Solution, sc, rng, st: F.Study, setting: dict[str, str], meas: str, wo: str | None,
+              qid: str) -> None:
+    """One result with a plausible value of measure meas (within its range) and a spread of 2-10%."""
+    _, m, (lo, hi) = sc.measure({sc.mk: meas})
+    v = inside(rng, lo, hi)
+    d = F.report_decimals(v)
+    v = F.rounded(v, d)
+    trial.add_result(study=st.id, about=dict(setting), measure=meas, value=v, spread=sd_for(rng, v, d),
+                     unit=str(m["unit"]), without=wo, questions=[qid])
+
+
+def plain(name: str) -> str:
+    """A name for messages: solver-made ids new:<kind>:<tag> become 'an unnamed <kind> made for <tag>'."""
+    if name.startswith("new:"):
+        _, kind, tag = name.split(":", 2)
+        return f"an unnamed {kind} made for {tag}"
+    return f'"{name}"'
+
+
+def total_noise(a: F.Result, b: F.Result, runs_a: int, runs_b: int) -> tuple[float, float]:
+    """(y, se) of b against a, each study with its own runs: y = ln(b/a), se = sqrt((sd_a/m_a)^2/runs_a +
+    (sd_b/m_b)^2/runs_b). With equal runs this is facts.log_ratio."""
+    y = math.log(b.value / a.value)
+    se = math.sqrt((a.spread / a.value) ** 2 / runs_a + (b.spread / b.value) ** 2 / runs_b)
+    return y, se
+
+
+def over_value(sol: F.Solution, r: F.Result, over: str, mk: str) -> Any:
+    """The value of the `over` field (kind.field) for result r."""
+    kind, _, fname = over.partition(".")
+    st = sol.studies[r.study]
+    if kind == "study":
+        return getattr(st, fname, None)
+    if kind == "paper":
+        return st.paper.get(fname, st.year if fname == "year" else None)
+    eid = r.measure if kind == mk else r.about.get(kind)
+    e = sol.entities.get(eid) if eid else None
+    return e.fields.get(fname) if e else None
+
+
+def overlap(a: tuple[float, float, int], b: tuple[float, float, int]) -> bool:
+    """Do the 95% intervals value ± 1.96·spread/√runs of two (value, spread, runs) overlap?"""
+    return abs(a[0] - b[0]) <= F.Z * (a[1] / math.sqrt(a[2]) + b[1] / math.sqrt(b[2]))
+
+
+def spread_at(v: float, cv: float) -> float:
+    """A spread of cv·v written with 3 significant digits."""
+    s = v * cv
+    d = F.report_decimals(s)
+    return max(F.rounded(s, d), 10.0 ** -d)
+
+
+TRENDS = ("rising", "falling", "flat")
+STEP_MIN = math.log(1.15)        # a random rising/falling trend changes by at least 15% in total
+
+
 class Trend(Op):
     name = "trend"
     required = ("direction", "from", "to")
@@ -616,7 +711,7 @@ class Trend(Op):
     def check(self, ctx, q, about, ans, papers, where):
         super().check(ctx, q, about, ans, papers, where)
         w = where + " › answer"
-        if ans["direction"] not in ("rising", "falling", "flat"):
+        if ans["direction"] not in TRENDS:
             ctx.error(w + " › direction", f'"{ans["direction"]}" is not a trend direction', "rising, falling, flat")
         lo, hi = ctx.defaults["years"]
         a, b = ans["from"], ans["to"]
@@ -626,6 +721,9 @@ class Trend(Op):
             ctx.error(w, f"from ({a}) should be before to ({b})")
         elif a < lo or b > hi:
             ctx.error(w, f"{a}–{b} is outside the dataset's years {lo}–{hi}", "change the years, or defaults › years")
+        elif b - a + 1 < max(2, papers):
+            ctx.error(w, f"a trend over {papers} papers needs {papers} distinct years, but {a}–{b} has only "
+                      f"{b - a + 1}", f"set papers_per_question: {b - a + 1} or less, or widen from/to")
         if papers < 2:
             ctx.error(where, "a trend needs results from at least 2 papers", "set papers_per_question: 2 or more")
         over = ans.get("over", "study.year")
@@ -633,6 +731,139 @@ class Trend(Op):
         if kind not in ctx.kinds or ctx.kinds[kind].get(fname) is None or \
                 ctx.kinds[kind][fname].type not in ("year", "number", "count"):
             ctx.error(w + " › over", f'"{over}" is not a year or number field', "e.g. over: study.year")
+        for k in ("study", "paper"):
+            if isinstance(about.get(k), dict) and "year" in about[k] and str(over) in ("study.year", "paper.year"):
+                ctx.error(where + f" › about › {k}", "about fixes the year, but a trend needs results from different "
+                          "years", f"remove year from about › {k}")
+
+    def solve(self, sc, q):
+        qid, about, ans = str(q["id"]), q["about"], q["answer"]
+        no_all_any(about)
+        over = str(ans.get("over", "study.year"))
+        if over not in ("study.year", "paper.year"):
+            raise NotYet(f"trend over {over}")
+        for k in ("study", "paper"):
+            if "year" in (about.get(k) or {}):
+                raise Impossible(f"about fixes {k}.year ({about[k]['year']}), but a trend needs studies from different "
+                                 f"years; remove year from about › {k}")
+        name, m, (lo, hi) = sc.measure(about)
+        direction, a, b = ans["direction"], int(ans["from"]), int(ans["to"])
+        n = max(2, papers_of(sc, q))
+        if b - a + 1 < n:
+            raise Impossible(f"a trend from {a} to {b} needs {n} distinct years (one study per paper, "
+                             f"papers_per_question: {n}), but {a}–{b} has only {b - a + 1}; set papers_per_question: "
+                             f"{b - a + 1} or less, or widen from/to")
+        existing = self.matching(sc, q, sc.sol)
+        if existing:
+            raise Impossible(f"{len(existing)} result(s) made for other questions already match this about, and a trend "
+                             "reads every matching result; make about more specific (e.g. name the approach and "
+                             "workload), or change the other questions")
+        runs_opts = runs_options(about)
+        smin = math.sqrt(2) * CV[0] / math.sqrt(max(runs_opts))
+        width = math.log(hi / lo)
+        if direction != "flat" and width <= F.Z * smin:
+            raise Impossible(f"the range of {name} ({lo:g}–{hi:g} {m['unit']}) is too narrow for a {direction} trend: "
+                             f"even with the least noise the solver allows (spread 2% of the value, {max(runs_opts)} "
+                             f"runs) the total change must exceed {pct(F.Z * smin):.1f}%; widen the measure's range")
+        wo = without_of(sc, about)
+        setting = sc.setting(qid, about)
+        for attempt in range(sc_attempts()):
+            rng = sc.rng(qid, attempt)
+            built = attempt >= sc_attempts() // 2           # then the least-noise, widest trend: always reachable
+            years = [a] + sorted(rng.sample(range(a + 1, b), n - 2)) + [b]
+            if built:
+                runs, cvs = [max(runs_opts)] * n, [CV[0]] * n
+            else:
+                runs = [rng.choice(runs_opts) for _ in range(n)]
+                cvs = [rng.uniform(*CV) for _ in range(n)]
+            se = math.sqrt(cvs[0] ** 2 / runs[0] + cvs[-1] ** 2 / runs[-1])
+            logs = self._path(rng, direction, n, se, math.log(lo), math.log(hi), built)
+            if logs is None:
+                continue
+            raw = [math.exp(x) for x in logs]
+            d = F.report_decimals(min(raw), 6 if built else 3)
+            values = [F.rounded(v, d) for v in raw]
+            if not all(lo <= v <= hi for v in values):
+                continue
+            trial = copy.deepcopy(sc.sol)
+            for y, r, cv, v in zip(years, runs, cvs, values):
+                st = trial.add_study(qid, y, r, about.get("paper"))
+                if over == "paper.year":
+                    st.paper["year"] = y
+                trial.add_result(study=st.id, about=dict(setting), measure=name, value=v,
+                                 spread=max(F.rounded(v * cv, d), 10.0 ** -d), unit=str(m["unit"]), without=wo,
+                                 questions=[qid])
+            if self.keep_if_right(sc, q, trial):
+                return
+        raise Impossible(f"no reported numbers made a {direction} trend after {sc_attempts()} tries; change the seed")
+
+    @staticmethod
+    def _path(rng, direction: str, n: int, se: float, lo: float, hi: float, built: bool) -> list[float] | None:
+        """Log values of the n points, oldest first."""
+        width = hi - lo
+        if direction == "flat":
+            if built:
+                return [lo + width / 2] * n
+            level = rng.uniform(lo + 0.2 * width, hi - 0.2 * width)
+            pts = [level] + [level + rng.uniform(-1, 1) * se for _ in range(n - 2)] + \
+                  [level + rng.uniform(-0.5, 0.5) * F.Z * se]
+            return [min(max(x, lo), hi) for x in pts]
+        if built:
+            total = min(width * 0.999, max(YMAX, 1.5 * F.Z * se))
+            steps = [total / (n - 1)] * (n - 1)
+            start = lo + (width - total) / 2
+        else:
+            t_lo, t_hi = max(STEP_MIN, 1.2 * F.Z * se), min(YMAX, 0.9 * width)
+            if t_lo > t_hi:
+                return None
+            total = rng.uniform(t_lo, t_hi)
+            ws = [rng.uniform(0.5, 1.5) for _ in range(n - 1)]
+            steps = [total * x / sum(ws) for x in ws]
+            start = rng.uniform(lo + 0.02 * width, hi - total - 0.02 * width) if width * 0.96 > total else lo
+        pts = [start]
+        for s in steps:
+            pts.append(pts[-1] + s)
+        if direction == "falling":
+            pts = [start + total - (x - start) for x in pts]
+        return pts
+
+    def recompute(self, sc, q, sol):
+        no_all_any(q["about"])
+        over = str(q["answer"].get("over", "study.year"))
+        pts = [(over_value(sol, r, over, sc.mk), r) for r in self.matching(sc, q, sol)]
+        if len(pts) < 2:
+            return {"direction": None, "why": f"{len(pts)} result(s) match about; a trend needs at least 2"}
+        if any(x is None for x, _ in pts):
+            return {"direction": None, "why": f"a matching result has no {over}"}
+        xs = [x for x, _ in pts]
+        if len(set(xs)) != len(xs):
+            return {"direction": None, "why": f"two matching results share the same {over}, so their order is unclear"}
+        pts.sort(key=lambda p: p[0])
+        rs = [r for _, r in pts]
+        steps = [math.log(b.value / a.value) for a, b in zip(rs, rs[1:])]
+        y, se = total_noise(rs[0], rs[-1], sol.studies[rs[0].study].runs, sol.studies[rs[-1].study].runs)
+        beyond = abs(y) > F.Z * se
+        if not beyond:
+            direction = "flat"
+        elif all(s > 0 for s in steps):
+            direction = "rising"
+        elif all(s < 0 for s in steps):
+            direction = "falling"
+        else:
+            direction = "mixed"
+        return {"direction": direction, "from": pts[0][0], "to": pts[-1][0], "points": len(rs),
+                "total_change": {"value": pct(y), "unit": "%"}, "noise": F.Z * se}
+
+    def differences(self, given, got):
+        if got.get("direction") is None:
+            return [got.get("why", "no trend")]
+        out = []
+        if got["direction"] != given["direction"]:
+            out.append(f"the results are {got['direction']}, not {given['direction']}")
+        for k in ("from", "to"):
+            if str(got[k]) != str(given[k]):
+                out.append(f"{k} is {got[k]}, not {given[k]}")
+        return out
 
 
 class List(Op):
@@ -645,6 +876,10 @@ class List(Op):
         super().check(ctx, q, about, ans, papers, where)
         w = where + " › answer"
         ok = kind_key(ctx, w + " › of", ans["of"], about)
+        if ok and ans["of"] not in ctx.schema.result_about and ans["of"] != ctx.measure_kind:
+            ctx.error(w + " › of", f"results are not about {ans['of']}, so they cannot list it",
+                      f"use one of: {', '.join(ctx.schema.result_about + [ctx.measure_kind])}")
+            ok = False
         items = ans["items"]
         if not isinstance(items, list) or not items:
             ctx.error(w + " › items", "items should be a list of at least one name")
@@ -654,6 +889,52 @@ class List(Op):
         if ok:
             for n in items:
                 ctx.check_name(ans["of"], n, w + " › items", must_exist=(ans["of"] == ctx.measure_kind))
+
+    def solve(self, sc, q):
+        qid, about, ans = str(q["id"]), q["about"], q["answer"]
+        no_all_any(about)
+        of = ans["of"]
+        items = [str(i) for i in ans["items"]]
+        have = set(self.recompute(sc, q, sc.sol)["items"])
+        extra = sorted(have - set(items))
+        if extra:
+            raise Impossible(f"results made for other questions already add {', '.join(map(plain, extra))} to this "
+                             "list; add them to items, or change about or the other questions")
+        wo = without_of(sc, about)
+        by_measure = of == sc.mk
+        setting = sc.setting(qid, about) if by_measure else sc.setting(qid, about, skip=(of,))
+        meas = None if by_measure else measure_for(sc, about)
+        ids = [sc.named(of, it) for it in items if it not in have]   # items other questions add need no new result
+        if not ids:
+            return
+        k = min(max(1, papers_of(sc, q)), len(ids))
+        for attempt in range(sc_attempts()):
+            rng = sc.rng(qid, attempt)
+            trial = copy.deepcopy(sc.sol)
+            studies = [sc.study(qid, about, rng, sol=trial) for _ in range(k)]
+            order = list(range(len(ids)))
+            rng.shuffle(order)
+            for j, i in enumerate(order):
+                add_value(trial, sc, rng, studies[j % k], setting if by_measure else setting | {of: ids[i]},
+                          ids[i] if by_measure else meas, wo, qid)
+            if self.keep_if_right(sc, q, trial):
+                return
+        raise Impossible("results made for other questions change this list; change about, or the other questions")
+
+    def recompute(self, sc, q, sol):
+        no_all_any(q["about"])
+        of = q["answer"]["of"]
+        ids = {r.measure if of == sc.mk else r.about.get(of) for r in self.matching(sc, q, sol)} - {None}
+        return {"items": sorted(name_of(sol, e) for e in ids)}
+
+    def differences(self, given, got):
+        want, have = set(map(str, given["items"])), set(got["items"])
+        out = []
+        if want - have:
+            out.append(f"missing: {', '.join(sorted(want - have))}")
+        if have - want:
+            out.append(f"not in the answer but listed by the facts: {', '.join(sorted(have - want))}")
+        return out
 
 
 class Count(Op):
@@ -666,13 +947,77 @@ class Count(Op):
         super().check(ctx, q, about, ans, papers, where)
         w = where + " › answer"
         of = ans["of"]
-        kind_key(ctx, w + " › of", of, about, builtin=True)
+        if of in BUILTIN_KINDS:
+            ctx.is_kind(of, w + " › of")         # about may filter studies or papers by their fields
+        elif kind_key(ctx, w + " › of", of, about, builtin=True) and of not in ctx.schema.result_about and \
+                of != ctx.measure_kind:
+            ctx.error(w + " › of", f"results are not about {of}, so they cannot count it",
+                      f"use one of: {', '.join(ctx.schema.result_about + [ctx.measure_kind])}, study, paper")
         n = ans["n"]
         if not isinstance(n, int) or isinstance(n, bool) or n < 0:
             ctx.error(w + " › n", f"n should be a whole number of at least 0, got {n!r}")
         elif of in BUILTIN_KINDS and n > papers:
             ctx.error(w + " › n", f"{n} {of}s do not fit in {papers} papers (one study per paper)",
                       f"set papers_per_question: {n} or more")
+
+    def solve(self, sc, q):
+        qid, about, ans = str(q["id"]), q["about"], q["answer"]
+        no_all_any(about)
+        of, n = ans["of"], int(ans["n"])
+        have = self._ids(sc, q, sc.sol)
+        if len(have) > n:
+            raise Impossible(f"results made for other questions already give {len(have)} {of}s here, more than {n}; "
+                             "change about, or the other questions")
+        add = n - len(have)
+        if add == 0:
+            return
+        wo = without_of(sc, about)
+        papers = max(1, papers_of(sc, q))
+        if of in BUILTIN_KINDS:
+            setting, meas = sc.setting(qid, about), measure_for(sc, about)
+            k = add
+        elif of == sc.mk:
+            free = [x for x in sc.ctx.names(sc.mk) if x not in have]
+            if len(free) < add:
+                raise Impossible(f"only {len(free) + len(have)} {of}s are known, so {n} cannot be counted; add "
+                                 f"{of}s under entities › {of}, or lower n")
+            setting, meas = sc.setting(qid, about), None
+            k = min(papers, add)
+        else:
+            setting, meas = sc.setting(qid, about, skip=(of,)), measure_for(sc, about)
+            k = min(papers, add)
+        for attempt in range(sc_attempts()):
+            rng = sc.rng(qid, attempt)
+            trial = copy.deepcopy(sc.sol)
+            studies = [sc.study(qid, about, rng, sol=trial) for _ in range(k)]
+            if of == sc.mk:
+                picks = sorted(rng.sample(free, add))
+            for i in range(add):
+                st = studies[i % k]
+                if of in BUILTIN_KINDS:
+                    add_value(trial, sc, rng, st, setting, meas, wo, qid)
+                elif of == sc.mk:
+                    sc.named(of, picks[i])
+                    add_value(trial, sc, rng, st, setting, picks[i], wo, qid)
+                else:
+                    add_value(trial, sc, rng, st, setting | {of: sc.new(of, f"{qid}-{i + 1}")}, meas, wo, qid)
+            if self.keep_if_right(sc, q, trial):
+                return
+        raise Impossible("results made for other questions change this count; change about, or the other questions")
+
+    def _ids(self, sc, q, sol) -> set[str]:
+        no_all_any(q["about"])
+        of = q["answer"]["of"]
+        rs = self.matching(sc, q, sol)
+        if of in BUILTIN_KINDS:           # a paper holds at most one study per question: papers count as studies
+            return {r.study for r in rs}
+        return {r.measure if of == sc.mk else r.about.get(of) for r in rs} - {None}
+
+    def recompute(self, sc, q, sol):
+        return {"n": len(self._ids(sc, q, sol))}
+
+    def differences(self, given, got):
+        return [] if got["n"] == int(given["n"]) else [f"the facts give {got['n']}, not {given['n']}"]
 
 
 class Conflict(Op):
@@ -692,10 +1037,78 @@ class Conflict(Op):
                 value_in_unit(ctx, w, v, m)
             if all(isinstance(v, dict) for v in vs) and vs[0].get("value") == vs[1].get("value"):
                 ctx.error(w, "the two values are equal, so they do not disagree")
+            elif any(isinstance(v, dict) and is_number(v.get("value")) and v["value"] <= 0 for v in vs):
+                ctx.error(w, "values should be above 0", "reported results are positive numbers")
         if "cited" in ans and not isinstance(ans["cited"], bool):
             ctx.error(where + " › answer › cited", "cited should be true or false")
         if papers < 2:
             ctx.error(where, "a conflict needs at least 2 papers", "set papers_per_question: 2 or more")
+
+    def solve(self, sc, q):
+        qid, about, ans = str(q["id"]), q["about"], q["answer"]
+        no_all_any(about)
+        name, m, _ = sc.measure(about)
+        unit = str(m["unit"])
+        vs = [float(v["value"]) for v in ans["values"]]
+        runs_opts = runs_options(about)
+        rmax = max(runs_opts)
+        least = [spread_at(v, CV[0]) for v in vs]
+        if overlap((vs[0], least[0], rmax), (vs[1], least[1], rmax)):
+            need = F.Z * (least[0] + least[1]) / math.sqrt(rmax)
+            raise Impossible(f"{vs[0]:g} and {vs[1]:g} {unit} are too close to disagree: even with the least noise "
+                             f"the solver allows (spread 2% of each value, {rmax} runs) their 95% intervals overlap; "
+                             f"move the values more than {need:.3g} {unit} apart"
+                             + (", or raise study runs in about" if len(runs_opts) == 1 else ""))
+        wo = without_of(sc, about)
+        setting = sc.setting(qid, about)
+        for attempt in range(sc_attempts()):
+            rng = sc.rng(qid, attempt)
+            if attempt < sc_attempts() // 2:
+                runs = [rng.choice(runs_opts) for _ in vs]
+                spreads = [spread_at(v, rng.uniform(*CV)) for v in vs]
+                # clearly apart: the gap is at least 1.3 times what overlap needs
+                if abs(vs[0] - vs[1]) <= 1.3 * F.Z * sum(s / math.sqrt(r) for s, r in zip(spreads, runs)):
+                    continue
+            else:                               # the least noise: never overlaps (checked above)
+                runs, spreads = [rmax, rmax], least
+            trial = copy.deepcopy(sc.sol)
+            for v, s, r in zip(vs, spreads, runs):
+                st = sc.study(qid, about, rng, sol=trial)
+                st.runs = r
+                trial.add_result(study=st.id, about=dict(setting), measure=name, value=v, spread=s, unit=unit,
+                                 without=wo, questions=[qid])
+            if self.keep_if_right(sc, q, trial):
+                return
+        n = len(self.matching(sc, q, sc.sol))
+        raise Impossible(f"{n} result(s) made for other questions match this about and add more disagreeing pairs; "
+                         "make about more specific, or change the other questions")
+
+    def recompute(self, sc, q, sol):
+        no_all_any(q["about"])
+        rs = self.matching(sc, q, sol)
+        pairs, units = [], []
+        for i, a in enumerate(rs):
+            for b in rs[i + 1:]:
+                if a.study == b.study or a.measure != b.measure or a.unit != b.unit or a.about != b.about or \
+                        a.without != b.without:
+                    continue
+                if not overlap((a.value, a.spread, sol.studies[a.study].runs),
+                               (b.value, b.spread, sol.studies[b.study].runs)):
+                    pairs.append(sorted([a.value, b.value]))
+                    units.append(a.unit)
+        return {"pairs": pairs, "unit": units[0] if units else None}
+
+    def differences(self, given, got):
+        if len(got["pairs"]) != 1:
+            return [f"{len(got['pairs'])} pairs of results disagree, not exactly one"]
+        want = sorted(v["value"] for v in given["values"])
+        out = []
+        if not all(same_number(w_, g) for w_, g in zip(want, got["pairs"][0])):
+            out.append(f"the disagreeing values are {got['pairs'][0]}, not {want}")
+        units = {str(v["unit"]) for v in given["values"]}
+        if units != {got["unit"]}:
+            out.append(f"the unit is {got['unit']}, not {', '.join(sorted(units))}")
+        return out
 
 
 class Absent(Op):

@@ -85,7 +85,8 @@ How did a result change over time?
 
 - **Needs:** `about` fixes everything except time. `over` is the field that orders the results (default: `study.year`).
 - **Answer:** `direction` (rising, falling, flat), `from`, `to` (years).
-- **Recompute:** order the matching results by `over`. rising / falling means each step goes the same way and the total change is beyond noise; flat means the total change is within noise. `from` and `to` are the first and last years.
+- **Recompute:** order the matching results by `over` (two results with the same `over` value make the order unclear, and the answer does not hold). The total change is the log ratio y = ln(last / first); its noise comes from the two results' spreads and their studies' runs: se = √((sd_first/m_first)²/runs_first + (sd_last/m_last)²/runs_last), the same rule as compare (with equal runs it is compare's se). The total change is *beyond noise* when the 95% interval y ± 1.96·se does not contain 0, i.e. |y| > 1.96·se, and *within noise* otherwise. rising (falling) means every step between neighbouring results goes up (down) in value and the total change is beyond noise; flat means the total change is within noise, whatever the steps do; anything else is mixed. `from` and `to` are the first and last `over` values (years).
+- **Solver:** one study per paper, `papers_per_question` points (at least 2), each in its own year: `from`, `to`, and distinct years between them, so `to − from + 1` must be at least the number of points. `over` may be `study.year` or `paper.year`; about must not fix the year. All points share one setting, and no result of another question may match about. rising / falling: the total change is 15% to 3× and at least 1.2 × 1.96·se, split into uneven steps; flat: the last point lies within 0.5 × 1.96·se of the first. If random numbers fail, the least-noise trend (spread 2%, most runs) over the measure's range is used; a range so narrow that even this stays within noise is rejected.
 
 ```yaml
 - id: q5
@@ -102,7 +103,8 @@ Which items match?
 
 - **Needs:** `about` sets the filter. `of` names the kind to list.
 - **Answer:** `items` (names, any order).
-- **Recompute:** collect the distinct entities of the `of` kind that appear in results matching `about`.
+- **Recompute:** collect the distinct entities of the `of` kind that appear in results matching `about` (`of` may also be the measure kind: the results' measures).
+- **Solver:** one result per item that no other question's results already add, spread over up to `papers_per_question` studies. If about names no measure, the results use the first known measure: the base schema's first, or, without a base, the first one the input names. Rejected when other questions' results already add an item that is not listed.
 
 ```yaml
 - id: q6
@@ -119,7 +121,8 @@ How many items match?
 
 - **Needs:** `about` sets the filter. `of` names the kind to count (`study` and `paper` are allowed).
 - **Answer:** `n`.
-- **Recompute:** count the distinct entities of the `of` kind in results matching `about`.
+- **Recompute:** count the distinct entities of the `of` kind in results matching `about`. `study` counts distinct studies; `paper` also counts distinct studies, because a paper holds at most one study per question. `n` may be 0.
+- **Solver:** adds as many new entities (or, for `study` / `paper`, studies; for the measure kind, known measures) as are missing after the results of other questions, one result each, spread over up to `papers_per_question` studies. The measure is picked as for list. Rejected when other questions' results already give more than `n`, or when fewer measures are known than `n`.
 
 ```yaml
 - id: q7
@@ -136,7 +139,8 @@ Which two results disagree?
 
 - **Needs:** `about` picks one result setting reported by more than one study.
 - **Answer:** `values`: the two disagreeing results, `[{value, unit}, {value, unit}]`. Optional `cited: true` makes one of the two papers cite the other as disagreeing.
-- **Recompute:** find the matching results from different studies whose difference is beyond both studies' noise.
+- **Recompute:** find the pairs of matching results from different studies with the same setting, measure and unit whose 95% intervals value ± 1.96·spread/√runs do not overlap. Exactly one such pair must exist, and its values are the answer.
+- **Solver:** two studies report the two values in one setting. Their spreads (2–10% of the value) and runs are chosen so the gap is at least 1.3 times the sum of the half-widths; if that fails, spread 2% and the most runs are used. Values so close that even that overlaps are rejected with the gap they need. `cited` is left to the world step.
 
 ```yaml
 - id: q8
