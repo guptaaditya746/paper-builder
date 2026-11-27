@@ -51,3 +51,22 @@ def test_example_draft_follows_its_schema_and_its_plan():
     bad = copy.deepcopy(draft)
     bad["numbers"]["N7"] = bad["numbers"]["N-1"]
     assert formats.validate(bad, "draft")
+
+
+def test_example_verdicts_and_reader_claims_follow_their_schemas_and_the_paper():
+    here = Path(__file__).parent / "data"
+    paper = json.loads((here / "paper-caching-demo-P1.json").read_text(encoding="utf-8"))
+    assert formats.validate(paper, "paper") == []
+    v = json.loads((here / "verdicts-caching-demo-P1.json").read_text(encoding="utf-8"))
+    assert formats.validate(v, "verdicts") == []
+    spans = {(s["kind"], s["id"], s["paragraph"], s["start"], s["end"]) for s in paper["spans"]}
+    assert all((x["span"]["kind"], x["span"]["id"], x["span"]["paragraph"], x["span"]["start"], x["span"]["end"])
+               in spans for x in v["verdicts"])
+    rc = json.loads((here / "readclaims-caching-demo-P1.json").read_text(encoding="utf-8"))
+    assert formats.validate(rc, "readclaims") == []
+    for c in rc["claims"]:
+        assert paper["text"][c["start"]:c["end"]] == c["quote"]
+    assert [c["id"] for c in rc["claims"] if c["addition"]] == ["P1-setup-1-c1", "P1-concl-1-c2"]
+    bad = copy.deepcopy(rc)
+    bad["claims"][0]["direction"] = "up"
+    assert formats.validate(bad, "readclaims")

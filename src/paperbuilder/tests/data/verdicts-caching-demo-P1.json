@@ -1,0 +1,127 @@
+{
+ "format": "paperbuilder.verdicts/1",
+ "paper": "P1",
+ "verifier": {
+  "provider": "openai",
+  "model": "claude-haiku-5-5",
+  "prompt": "verify_span_v1"
+ },
+ "notes": [],
+ "verdicts": [
+  {
+   "span": {
+    "kind": "fact",
+    "id": "R1",
+    "part": null,
+    "paragraph": "res-1",
+    "start": 551,
+    "end": 620
+   },
+   "gates": [
+    {
+     "name": "subject_named",
+     "ok": true,
+     "detail": "names AdaptiveCache"
+    },
+    {
+     "name": "measure_named",
+     "ok": true,
+     "detail": "names p99 latency"
+    },
+    {
+     "name": "setting_fits",
+     "ok": true,
+     "detail": "names CDN edge trace (the workload of R1)"
+    },
+    {
+     "name": "numbers_match",
+     "ok": true,
+     "detail": "26.9, 2.2 and 5 as in the world"
+    }
+   ],
+   "model": {
+    "subject": "yes",
+    "measure": "yes",
+    "value": "yes",
+    "evidence": "AdaptiveCache reached a p99 latency of 26.9 ms"
+   },
+   "verdict": "verified",
+   "reasons": [],
+   "attempt": 1
+  },
+  {
+   "span": {
+    "kind": "fact",
+    "id": "R2",
+    "part": null,
+    "paragraph": "res-1",
+    "start": 628,
+    "end": 704
+   },
+   "gates": [
+    {
+     "name": "subject_named",
+     "ok": true,
+     "detail": "names LRU"
+    },
+    {
+     "name": "measure_named",
+     "ok": false,
+     "detail": "no name or alias of p99 latency in the span"
+    },
+    {
+     "name": "setting_fits",
+     "ok": true,
+     "detail": "no other workload named"
+    },
+    {
+     "name": "numbers_match",
+     "ok": true,
+     "detail": "53.7 and 3.2 as in the world"
+    }
+   ],
+   "model": null,
+   "verdict": "failed",
+   "reasons": [
+    "the span does not name its measure (p99 latency): 'needed 53.7 ms' leaves it to the sentence before"
+   ],
+   "attempt": 1
+  },
+  {
+   "span": {
+    "kind": "claim",
+    "id": "C1",
+    "part": null,
+    "paragraph": "concl-1",
+    "start": 722,
+    "end": 773
+   },
+   "gates": [
+    {
+     "name": "subject_named",
+     "ok": true,
+     "detail": "names AdaptiveCache"
+    },
+    {
+     "name": "measure_named",
+     "ok": true,
+     "detail": "names p99 latency"
+    },
+    {
+     "name": "direction_fits",
+     "ok": true,
+     "detail": "'reduces' is improves for a lower-is-better measure, as planned"
+    }
+   ],
+   "model": {
+    "subject": "yes",
+    "measure": "yes",
+    "value": "yes",
+    "evidence": "AdaptiveCache reduces p99 latency compared with LRU"
+   },
+   "verdict": "verified",
+   "reasons": [],
+   "attempt": 1
+  }
+ ]
+}

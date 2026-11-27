@@ -1,0 +1,278 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "paperbuilder/readclaims.schema.json",
+  "title": "readclaims: what a blind reader finds in each paragraph (verify step 7b), one file per checked paper",
+  "description": "The reader gets one paragraph of a checked paper and no facts, and lists every claim it makes about named things (approaches, workloads, measures, papers). Code then places each claim in the paper by its quote, matches it to planted spans and world entities, and marks additions: claims about world entities outside every planted span. The contradiction check (7c) reads these claims too. See docs/readclaims.md.",
+  "type": "object",
+  "required": [
+    "format",
+    "paper",
+    "reader",
+    "notes",
+    "claims"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": "paperbuilder.readclaims/1"
+    },
+    "paper": {
+      "type": "string",
+      "pattern": "^P[0-9]+$"
+    },
+    "reader": {
+      "type": "object",
+      "required": [
+        "provider",
+        "model",
+        "prompt"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string"
+        }
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "settings notes, e.g. 'verifier is the same model as writer'"
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/claim"
+      }
+    }
+  },
+  "$defs": {
+    "kind": {
+      "enum": [
+        "result",
+        "comparison",
+        "setup",
+        "conclusion",
+        "citation",
+        "other"
+      ]
+    },
+    "direction": {
+      "enum": [
+        "better",
+        "worse",
+        "same",
+        null
+      ]
+    },
+    "reader_claim": {
+      "type": "object",
+      "required": [
+        "kind",
+        "subject",
+        "measure",
+        "setting",
+        "value",
+        "unit",
+        "direction",
+        "against",
+        "quote"
+      ],
+      "additionalProperties": false,
+      "description": "one claim as the reader states it (model output). Words as written in the paragraph; null when the paragraph does not say.",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "description": "what the claim is about, as written"
+        },
+        "measure": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "setting": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "workload, condition or other setting, as written"
+        },
+        "value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "the number stated, as printed (a change as its size)"
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "direction": {
+          "$ref": "#/$defs/direction",
+          "description": "for comparisons and conclusions: is the subject better, worse or the same"
+        },
+        "against": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "what the subject is compared with, as written"
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 1,
+          "description": "the shortest verbatim words of the paragraph that make the claim"
+        }
+      }
+    },
+    "reader_answer": {
+      "type": "object",
+      "required": [
+        "claims"
+      ],
+      "additionalProperties": false,
+      "description": "the reader model's output for one paragraph: the call's output schema",
+      "properties": {
+        "claims": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/reader_claim"
+          }
+        }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "description": "a reader claim (the reader_claim fields) plus what code found",
+      "required": [
+        "kind",
+        "subject",
+        "measure",
+        "setting",
+        "value",
+        "unit",
+        "direction",
+        "against",
+        "quote",
+        "id",
+        "paragraph",
+        "section",
+        "start",
+        "end",
+        "entities",
+        "spans",
+        "addition"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/kind"
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "description": "what the claim is about, as written"
+        },
+        "measure": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "setting": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "workload, condition or other setting, as written"
+        },
+        "value": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "the number stated, as printed (a change as its size)"
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "direction": {
+          "$ref": "#/$defs/direction",
+          "description": "for comparisons and conclusions: is the subject better, worse or the same"
+        },
+        "against": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "what the subject is compared with, as written"
+        },
+        "quote": {
+          "type": "string",
+          "minLength": 1,
+          "description": "the shortest verbatim words of the paragraph that make the claim"
+        },
+        "id": {
+          "type": "string",
+          "description": "<paper>-<paragraph>-c<n>"
+        },
+        "paragraph": {
+          "type": "string"
+        },
+        "section": {
+          "type": "string"
+        },
+        "start": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "code: where the quote is in the paper text; null if the quote is not found verbatim (the claim is then not used)"
+        },
+        "end": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "entities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "code: world entity ids named in the quote (by name or alias)"
+        },
+        "spans": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "code: ids of planted spans (facts, claims; parts as R4#2) the quote overlaps"
+        },
+        "addition": {
+          "type": "boolean",
+          "description": "code: names a world entity and its quote is not wholly inside planted spans (a claim that only partly overlaps a span adds something the plan did not plant)"
+        }
+      }
+    }
+  }
+}
