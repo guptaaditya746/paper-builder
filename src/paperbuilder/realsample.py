@@ -468,8 +468,11 @@ def measure_md(md: str, paper: str, rules=None) -> list[dict[str, Any]]:
 
 
 def _quant(xs: list[float]) -> dict[str, float]:
+    """Median, quartiles, mean and the share of paragraphs above 0 (a median of 0 hides how often a measure
+    occurs: most real paragraphs cite nothing, but a quarter to a half do)."""
     return {"median": round(realism._q(xs, 0.5), 3), "q1": round(realism._q(xs, 0.25), 3),
-            "q3": round(realism._q(xs, 0.75), 3), "mean": round(sum(xs) / len(xs), 3)}
+            "q3": round(realism._q(xs, 0.75), 3), "mean": round(sum(xs) / len(xs), 3),
+            "nonzero": round(sum(1 for x in xs if x > 0) / len(xs), 3)}
 
 
 def cliffs_delta(x: Sequence[float], y: Sequence[float]) -> float:
@@ -587,15 +590,19 @@ def report_md(res: Mapping[str, Any]) -> str:
     lines = ["# Realism: synthetic papers vs real CS papers", "",
              f"Synthetic: {res['papers']} ({res['synth_papers']} papers, {res['synth_paragraphs']} paragraphs). "
              f"Real sample: {res['sample']}.", "", res["note"], "",
-             "Median [IQR]. D: Kolmogorov-Smirnov distance (0 same, 1 no overlap). delta: Cliff's delta, "
-             "synthetic vs real.", ""]
+             "Median [IQR], mean, and the share of paragraphs above 0. D: Kolmogorov-Smirnov distance (0 same, 1 no "
+             "overlap). delta: Cliff's delta, synthetic vs real. Citations count citation groups: \"[1, 2, 3]\" "
+             "and \"(A, 2020; B, 2021)\" are one each.", ""]
     for sf, s in res["subfields"].items():
         lines += [f"## {sf} (real: {s['real_papers']} papers, {s['real_paragraphs']} paragraphs)", "",
-                  "| measure | KS D | Cliff's delta | real median [IQR] | synthetic median [IQR] | KS p | p (Holm) |",
-                  "|---|---|---|---|---|---|---|"]
+                  "| measure | KS D | Cliff's delta | real median [IQR] | real mean | real >0 | synthetic median [IQR] "
+                  "| synthetic mean | synthetic >0 | KS p | p (Holm) |",
+                  "|---|---|---|---|---|---|---|---|---|---|---|"]
         for r in s["rows"]:
             lines.append(f"| {r['measure']} | {r['ks_D']:.2f} | {r['cliffs_delta']:+.2f} | {_fmt(r['real'])} | "
-                         f"{_fmt(r['synth'])} | {_p(r['p'])} | {_p(r['p_holm'])} |")
+                         f"{r['real']['mean']:.2f} | {100 * r['real']['nonzero']:.0f}% | {_fmt(r['synth'])} | "
+                         f"{r['synth']['mean']:.2f} | {100 * r['synth']['nonzero']:.0f}% | {_p(r['p'])} | "
+                         f"{_p(r['p_holm'])} |")
         lines.append("")
     return "\n".join(lines)
 
