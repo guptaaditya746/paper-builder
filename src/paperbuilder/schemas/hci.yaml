@@ -1,0 +1,28 @@
+# Ready-made schema: human-computer interaction techniques evaluated in user studies.
+# Use it with `schema: {base: hci}`; your own kinds, fields and entities add to it or override it.
+#
+# Field types: text, number, count (whole number >= 0), fraction (0 to 1), year,
+#   a list of choices, or the name of another kind (a reference, e.g. part_of: technique).
+# A field may give a range: {type: count, range: [6, 400]}.
+
+description: Interfaces and interaction techniques evaluated in user studies (speed, errors, usability, workload).
+
+kinds:
+  technique:    {fields: {family: text}}            # an interface or interaction technique
+  component:    {fields: {part_of: technique}}      # a feedback channel or helper of a technique, for ablations
+  task:         {fields: {trials: {type: count, range: [1, 500]}}}
+  participants: {fields: {n: {type: count, range: [6, 400]}, mean_age: {type: number, range: [8, 85]}}}
+  measure:   {fields: {unit: text, better: [lower, higher]}}
+
+result:
+  about: [technique, task, participants]
+  measure: measure
+
+entities:
+  measure:
+    - {name: task completion time, unit: s, better: lower, range: [0.3, 1800]}
+    - {name: error rate, unit: "%", better: lower, range: [0.1, 60]}
+    - {name: SUS score, unit: points, better: higher, range: [25, 97]}
+    - {name: NASA-TLX workload, unit: points, better: lower, range: [5, 95]}
+    - {name: text entry speed, unit: wpm, better: higher, range: [2, 120]}
+    - {name: pointing throughput, unit: bits/s, better: higher, range: [0.5, 12]}

@@ -1,0 +1,28 @@
+# Ready-made schema: algorithms evaluated by experiment (exact solvers, heuristics, approximation algorithms).
+# Use it with `schema: {base: algorithms}`; your own kinds, fields and entities add to it or override it.
+#
+# Field types: text, number, count (whole number >= 0), fraction (0 to 1), year,
+#   a list of choices, or the name of another kind (a reference, e.g. part_of: algorithm).
+# A field may give a range: {type: count, range: [100, 1000000000]}.
+
+description: Algorithms evaluated by experiment (running time, solution quality, memory).
+
+kinds:
+  algorithm: {fields: {family: text}}
+  component: {fields: {part_of: algorithm}}       # a pruning rule, warm start or preprocessing step, for ablations
+  input:     {fields: {instances: {type: count, range: [1, 10000]}, density: fraction}}   # a family of inputs
+  size:      {fields: {n: {type: count, range: [100, 1000000000]}}}                       # instance size
+  measure:   {fields: {unit: text, better: [lower, higher]}}
+
+result:
+  about: [algorithm, input, size]
+  measure: measure
+
+entities:
+  measure:
+    - {name: running time, unit: s, better: lower, range: [0.001, 36000]}
+    - {name: approximation ratio, unit: "×", better: lower, range: [1.0, 3.0]}
+    - {name: optimality gap, unit: "%", better: lower, range: [0.01, 40]}
+    - {name: peak memory, unit: MB, better: lower, range: [1, 262144]}
+    - {name: solved instances, unit: "%", better: higher, range: [1, 100]}
+    - {name: speedup over sequential, unit: "×", better: higher, range: [1.0, 256]}

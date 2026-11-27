@@ -1,0 +1,28 @@
+# Ready-made schema: security defenses and detectors evaluated by experiment.
+# Use it with `schema: {base: security}`; your own kinds, fields and entities add to it or override it.
+#
+# Field types: text, number, count (whole number >= 0), fraction (0 to 1), year,
+#   a list of choices, or the name of another kind (a reference, e.g. part_of: defense).
+# A field may give a range: {type: count, range: [1000, 10000000]}.
+
+description: Security defenses and detectors evaluated by experiment (detection, false alarms, overhead).
+
+kinds:
+  defense:      {fields: {family: text}}           # a detector, defense or mitigation
+  component:    {fields: {part_of: defense}}       # a feature set, filter or model stage, for ablations
+  dataset:      {fields: {samples: {type: count, range: [500, 50000000]}, malicious_share: fraction}}
+  threat_model: {fields: {attacker: [black-box, gray-box, white-box], adaptive: [adaptive, non-adaptive]}}
+  measure:   {fields: {unit: text, better: [lower, higher]}}
+
+result:
+  about: [defense, dataset, threat_model]
+  measure: measure
+
+entities:
+  measure:
+    - {name: detection rate, unit: "%", better: higher, range: [5, 99.9]}
+    - {name: false positive rate, unit: "%", better: lower, range: [0.01, 30]}
+    - {name: attack success rate, unit: "%", better: lower, range: [0.5, 99]}
+    - {name: F1 score, unit: "%", better: higher, range: [10, 99.5]}
+    - {name: detection latency, unit: ms, better: lower, range: [0.05, 60000]}
+    - {name: runtime overhead, unit: "%", better: lower, range: [0.1, 300]}

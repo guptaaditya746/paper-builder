@@ -1,0 +1,74 @@
+# Algorithm engineering: graph partitioning heuristics. One question per op (docs/ops.md).
+# Check it with:  paperbuilder lint examples/cs-algorithms.yaml
+
+dataset: cs-algorithms
+seed: 12
+
+schema:
+  base: algorithms
+
+entities:
+  algorithm: [TidalCut, {name: KL-Refine, family: local search}, {name: SpectralSplit, family: randomized}]
+  component: [{name: pruning rule, part_of: TidalCut}]
+  input: [road networks, {name: power-law graphs, density: 0.01}]
+
+defaults:
+  papers_per_question: 1
+  background_share: 0.3
+  difficulty: {explicit: 0.4, paraphrased: 0.2, distributed: 0.2, complex: 0.1, contradictory: 0.1}
+  distractors_per_question: 2
+  years: [2015, 2025]
+  study_kinds: {lab: 0.8, simulation: 0.2}
+
+questions:
+  - id: q1
+    text: "Does the pruning rule make TidalCut faster?"
+    about: {algorithm: TidalCut, measure: running time}
+    answer:
+      op: compare
+      against: {without: pruning rule}
+      studies: {improves: 2, no_effect: 1, worsens: 0}
+      pooled_change: {value: -27, unit: "%"}
+    evidence_level: true
+    overclaiming_papers: 1
+    papers_per_question: 3
+
+  - id: q2
+    text: "Which algorithm reaches the lowest approximation ratio on road networks?"
+    about: {input: road networks, measure: approximation ratio}
+    answer: {op: best, among: algorithm, item: KL-Refine, margin_over_second: {value: 4.0, unit: "%"}}
+    evidence_level: false
+
+  - id: q3
+    text: "What optimality gap did the 2020 study report for KL-Refine on power-law graphs?"
+    about: {study: {year: 2020}, algorithm: KL-Refine, input: power-law graphs, measure: optimality gap}
+    answer: {op: lookup, value: 2.7, unit: "%", spread: 0.3}
+
+  - id: q4
+    text: "How did the share of power-law instances that SpectralSplit solves change from 2016 to 2023?"
+    about: {algorithm: SpectralSplit, input: power-law graphs, measure: solved instances}
+    answer: {op: trend, direction: rising, from: 2016, to: 2023}
+    papers_per_question: 3
+
+  - id: q5
+    text: "On which input families has the peak memory of TidalCut been reported?"
+    about: {algorithm: TidalCut, measure: peak memory}
+    answer: {op: list, of: input, items: [road networks, power-law graphs]}
+
+  - id: q6
+    text: "How many algorithms report a speedup over sequential runs on road networks?"
+    about: {input: road networks, measure: speedup over sequential}
+    answer: {op: count, of: algorithm, n: 3}
+    papers_per_question: 2
+
+  - id: q7
+    text: "Which reported running times of KL-Refine on road networks disagree?"
+    about: {algorithm: KL-Refine, input: road networks, measure: running time}
+    answer: {op: conflict, values: [{value: 42.5, unit: s}, {value: 88.0, unit: s}], cited: false}
+    papers_per_question: 2
+
+  - id: q8
+    text: "What peak memory did the 2018 study report for SpectralSplit?"
+    about: {study: {year: 2018}, algorithm: SpectralSplit, measure: peak memory}
+    answer: {op: absent}
+    papers_per_question: 2

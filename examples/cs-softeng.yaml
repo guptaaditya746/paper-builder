@@ -1,0 +1,75 @@
+# Software engineering: fuzzing, symbolic execution and program repair on bug benchmarks. One question per op
+# (docs/ops.md).
+# Check it with:  paperbuilder lint examples/cs-softeng.yaml
+
+dataset: cs-softeng
+seed: 14
+
+schema:
+  base: softeng
+
+entities:
+  tool: [FuzzWeaver, {name: SymPilot, family: symbolic execution}, {name: PatchSmith, family: learned repair}]
+  benchmark: [{name: Torvel4J, projects: 17, bugs: 395}, QuarryBugs]
+  language: [{name: Java, paradigm: object-oriented}, {name: C, paradigm: systems}, {name: Python, paradigm: scripting}]
+
+defaults:
+  papers_per_question: 1
+  background_share: 0.3
+  difficulty: {explicit: 0.4, paraphrased: 0.2, distributed: 0.2, complex: 0.1, contradictory: 0.1}
+  distractors_per_question: 2
+  years: [2015, 2025]
+  study_kinds: {lab: 0.9, deployment: 0.1}
+
+questions:
+  - id: q1
+    text: "Does FuzzWeaver reach higher branch coverage than SymPilot?"
+    about: {tool: FuzzWeaver, measure: branch coverage}
+    answer:
+      op: compare
+      against: {tool: SymPilot}
+      studies: {improves: 2, no_effect: 1, worsens: 0}
+      pooled_change: {value: 14, unit: "%"}
+    evidence_level: true
+    overclaiming_papers: 1
+    papers_per_question: 3
+
+  - id: q2
+    text: "Which tool finds the most bugs on QuarryBugs?"
+    about: {benchmark: QuarryBugs, measure: bugs found}
+    answer: {op: best, among: tool, item: FuzzWeaver, margin_over_second: {value: 12, unit: "%"}}
+    evidence_level: false
+
+  - id: q3
+    text: "What precision did the 2021 study report for SymPilot on Torvel4J?"
+    about: {study: {year: 2021}, tool: SymPilot, benchmark: Torvel4J, measure: precision}
+    answer: {op: lookup, value: 63.5, unit: "%", spread: 2.4}
+
+  - id: q4
+    text: "How did the number of correct patches PatchSmith produces on Torvel4J change from 2018 to 2025?"
+    about: {tool: PatchSmith, benchmark: Torvel4J, measure: correct patches}
+    answer: {op: trend, direction: rising, from: 2018, to: 2025}
+    papers_per_question: 3
+
+  - id: q5
+    text: "For which languages has the analysis time of PatchSmith been reported?"
+    about: {tool: PatchSmith, measure: analysis time}
+    answer: {op: list, of: language, items: [Java, C, Python]}
+
+  - id: q6
+    text: "How many studies report the recall of SymPilot on C programs?"
+    about: {tool: SymPilot, language: C, measure: recall}
+    answer: {op: count, of: study, n: 2}
+    papers_per_question: 2
+
+  - id: q7
+    text: "Which reported numbers of bugs found by FuzzWeaver on Torvel4J disagree?"
+    about: {tool: FuzzWeaver, benchmark: Torvel4J, measure: bugs found}
+    answer: {op: conflict, values: [{value: 38, unit: bugs}, {value: 61, unit: bugs}], cited: true}
+    papers_per_question: 2
+
+  - id: q8
+    text: "What analysis time did the 2020 study report for FuzzWeaver?"
+    about: {study: {year: 2020}, tool: FuzzWeaver, measure: analysis time}
+    answer: {op: absent}
+    papers_per_question: 2

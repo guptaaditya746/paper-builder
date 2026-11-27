@@ -215,6 +215,15 @@ def test_count_counts_what_other_questions_already_add():
     assert len([r for r in sol.results if "q7" in r.questions]) == 2      # read-heavy trace comes from q2
 
 
+@pytest.mark.parametrize("q", [countq(of="workload", n=3), countq(of="measure", n=2, about={"approach": "LRU"})])
+def test_count_keeps_the_entities_it_adds(q):
+    """Entities count adds (new workloads, picked measures) are in the solution, not only in its results: they were
+    once made on the solution before the trial copy replaced it, and the world named them by their ids."""
+    sol, _ = ok(with_questions(q))
+    used = {e for r in sol.results for e in [*r.about.values(), r.measure]}
+    assert used - set(sol.entities) == set()
+
+
 def test_count_of_zero_that_other_results_match_is_rejected():
     lookup = q_of("q4", {"study": {"year": 2021}, "approach": "LRU", "workload": "read-heavy trace",
                          "measure": "throughput"}, op="lookup", value=1200, unit="req/s")

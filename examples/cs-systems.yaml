@@ -1,0 +1,73 @@
+# Computer systems: cache replacement and key-value stores. One question per op (docs/ops.md).
+# Check it with:  paperbuilder lint examples/cs-systems.yaml
+
+dataset: cs-systems
+seed: 11
+
+schema:
+  base: systems
+
+entities:
+  approach: [AdaptiveCache, {name: LRU, family: recency}, {name: SegLRU, family: recency}]
+  workload: [{name: read-heavy trace, read_share: 0.9}, scan-heavy trace]
+
+defaults:
+  papers_per_question: 1
+  background_share: 0.3
+  difficulty: {explicit: 0.4, paraphrased: 0.2, distributed: 0.2, complex: 0.1, contradictory: 0.1}
+  distractors_per_question: 2
+  years: [2015, 2025]
+
+questions:
+  - id: q1
+    text: "Does AdaptiveCache reduce p99 latency compared with LRU?"
+    about: {approach: AdaptiveCache, measure: p99 latency}
+    answer:
+      op: compare
+      against: {approach: LRU}
+      studies: {improves: 2, no_effect: 1, worsens: 0}
+      pooled_change: {value: -15, unit: "%"}
+    evidence_level: true
+    overclaiming_papers: 1
+    papers_per_question: 3
+
+  - id: q2
+    text: "Which approach has the highest throughput on the read-heavy trace?"
+    about: {workload: read-heavy trace, measure: throughput}
+    answer: {op: best, among: approach, item: SegLRU, margin_over_second: {value: 8, unit: "%"}}
+    evidence_level: false
+
+  - id: q3
+    text: "What hit ratio did the 2021 study report for SegLRU on the scan-heavy trace?"
+    about: {study: {year: 2021}, approach: SegLRU, workload: scan-heavy trace, measure: hit ratio}
+    answer: {op: lookup, value: 41.3, unit: "%", spread: 1.2}
+    papers_per_question: 1
+
+  - id: q4
+    text: "How did the reported memory use of AdaptiveCache on the scan-heavy trace change from 2016 to 2024?"
+    about: {approach: AdaptiveCache, workload: scan-heavy trace, measure: memory use}
+    answer: {op: trend, direction: falling, from: 2016, to: 2024}
+    papers_per_question: 3
+
+  - id: q5
+    text: "On which workloads has the mean latency of LRU been measured?"
+    about: {approach: LRU, measure: mean latency}
+    answer: {op: list, of: workload, items: [read-heavy trace, scan-heavy trace]}
+
+  - id: q6
+    text: "How many studies report the energy per request of SegLRU?"
+    about: {approach: SegLRU, measure: energy per request}
+    answer: {op: count, of: study, n: 2}
+    papers_per_question: 2
+
+  - id: q7
+    text: "Which reported p99 latencies of SegLRU on the scan-heavy trace disagree?"
+    about: {approach: SegLRU, workload: scan-heavy trace, measure: p99 latency}
+    answer: {op: conflict, values: [{value: 9.8, unit: ms}, {value: 21.5, unit: ms}], cited: true}
+    papers_per_question: 2
+
+  - id: q8
+    text: "What energy per request did the 2019 study report for AdaptiveCache?"
+    about: {study: {year: 2019}, approach: AdaptiveCache, measure: energy per request}
+    answer: {op: absent}
+    papers_per_question: 2

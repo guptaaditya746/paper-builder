@@ -60,7 +60,9 @@ class Op:
 # ------------------------------------------------------------------ helpers
 def measure(ctx, about: dict[str, Any], where: str, op: str) -> dict[str, Any] | None:
     mk = ctx.measure_kind
-    v = about.get(mk) if mk else None
+    if not mk:                  # the schema has no measure kind: lint already says so at schema › result › measure
+        return None
+    v = about.get(mk)
     if v is None:
         ctx.error(where + " › about", f"a {op} question must name one {mk}", f"add {mk}: <name> to about")
         return None
@@ -652,6 +654,7 @@ def add_value(trial: F.Solution, sc, rng, st: F.Study, setting: dict[str, str], 
               qid: str) -> None:
     """One result with a plausible value of measure meas (within its range) and a spread of 2-10%."""
     _, m, (lo, hi) = sc.measure({sc.mk: meas})
+    trial.add_entity(copy.deepcopy(sc.sol.entities[meas]))     # sc.measure names it in sc.sol, which trial replaces
     v = inside(rng, lo, hi)
     d = F.report_decimals(v)
     v = F.rounded(v, d)
@@ -988,6 +991,7 @@ class Count(Op):
         else:
             setting, meas = sc.setting(qid, about, skip=(of,)), measure_for(sc, about)
             k = min(papers, add)
+            fresh = [sc.new(of, f"{qid}-{i + 1}") for i in range(add)]   # before the trial copies: it keeps them
         for attempt in range(sc_attempts()):
             rng = sc.rng(qid, attempt)
             trial = copy.deepcopy(sc.sol)
@@ -999,10 +1003,9 @@ class Count(Op):
                 if of in BUILTIN_KINDS:
                     add_value(trial, sc, rng, st, setting, meas, wo, qid)
                 elif of == sc.mk:
-                    sc.named(of, picks[i])
                     add_value(trial, sc, rng, st, setting, picks[i], wo, qid)
                 else:
-                    add_value(trial, sc, rng, st, setting | {of: sc.new(of, f"{qid}-{i + 1}")}, meas, wo, qid)
+                    add_value(trial, sc, rng, st, setting | {of: fresh[i]}, meas, wo, qid)
             if self.keep_if_right(sc, q, trial):
                 return
         raise Impossible("results made for other questions change this count; change about, or the other questions")

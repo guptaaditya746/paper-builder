@@ -1,0 +1,69 @@
+# Name pools for the softeng schema, read by the world step (worldstep.py). The keys are documented at the top of
+# systems.names.yaml. Tool and benchmark names are invented, never real tools or benchmarks; languages are real
+# programming languages (they are what benchmarks are written in, not products).
+
+kinds:
+  tool:
+    parts:
+      prefix: [Bug, Fuzz, Patch, Lint, Trace, Spec, Mut, Sym, Taint, Flow, Probe, Delta, Kestrel, Quill, Basalt,
+               Juniper, Tessel, Cobalt, Lumen, Corvid, Saffron, Gantry, Ripple, Marlin]
+      stem: [Hunter, Smith, Scope, Weaver, Seer, Forge, Sift, Mender, Lens, Pilot]
+    patterns:
+      - {label: "{prefix}{stem}", alt: ["@initials"]}
+      - {label: "{prefix}{stem}", alt: ["@initials"]}
+      - {label: "{W}", alt: []}
+      - {label: "{W}-{stem}", alt: ["{W}"]}
+  benchmark:
+    parts:
+      stem: [Bugs, Defects, Faults, Vulns, Regress, Crashes, Flakes, Patches]
+      number: ["4", "2", "DB", "Bench", "Set", "Suite"]
+    patterns:
+      - {label: "{W}{stem}{number}", alt: []}
+      - {label: "{W}{stem}", alt: []}
+      - {label: "{W} benchmark", alt: ["{W}"]}
+  language:
+    parts:
+      lang: [Java, C, C++, Python, JavaScript, Rust, Go, Kotlin, C#, TypeScript, Solidity, PHP]
+    patterns:
+      - {label: "{lang}", alt: []}
+  component:
+    parts:
+      part: [seed scheduler, mutation operator set, fault localizer, patch ranker, path pruning, type inference pass,
+             test prioritizer, coverage feedback, crash deduplicator, alias analysis, learned ranker,
+             input grammar]
+    patterns:
+      - {label: "{part}", alt: []}
+      - {label: "{W} {part}", alt: ["{W}"]}
+
+fields:
+  tool:
+    family: [fuzzing, symbolic execution, static analysis, search-based testing, learned repair, mutation testing]
+  benchmark:
+    projects: [5, 10, 17, 30, 50, 100, 250]
+    bugs: [40, 100, 224, 395, 835, 1500]
+
+venues: [ICSE, FSE, ASE, ISSTA, ICST, MSR, SANER, ICSME, ESEC/FSE, TOSEM, TSE, EMSE]
+
+authors:
+  surnames: [Chen, Okafor, Lindqvist, Moreau, Tanaka, Novak, Haddad, Ferreira, Kowalski, Nair, Brennan, Yilmaz,
+             Sato, Petrov, Mensah, Larsen, Gupta, Alvarez, Kim, Rossi, Weber, Dubois, Andersen, Costa, Ivanova,
+             Mbeki, Horvath, Nakamura, Oyelaran, Schulz, Banerjee, Castillo, Eriksen, Wójcik, Zhou, Rahman,
+             Fischer, Silva, Kaya, Lin, Murphy, Hoang, Varga, Adeyemi, Bauer, Iyer, Laine, Park]
+  initials: [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, R, S, T, V, W, Y, Z]
+
+topics: [automated program repair, fuzz testing, static bug detection, test generation, fault localization,
+         mutation testing, vulnerability detection, flaky test detection]
+
+titles:
+  - "{tool}: Effective {topic} for {language} Programs"
+  - "{tool}: Scaling {topic} to Real-World Projects"
+  - "Improving {measure} in {topic} with {tool}"
+  - "How Far Are We? An Empirical Study of {topic} on {benchmark}"
+  - "Understanding {measure} of {topic} on {benchmark}"
+  - "When Does {tool} Help? Revisiting {topic}"
+  - "An Empirical Study of {topic}"
+  - "Revisiting {topic} in Practice"
+  - "A Large-Scale Study of {topic} for {language}"
+  - "A Second Look at {measure} in {topic}"
+  - "{topic} in the Wild: Lessons Learned"
+  - "Towards Practical {topic}"
