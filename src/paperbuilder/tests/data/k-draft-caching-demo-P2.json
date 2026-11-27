@@ -1,0 +1,80 @@
+{
+ "format": "paperbuilder.draft/1",
+ "paper": "P2",
+ "plan_sha256": "a4096b757728eafc5e298e205f68f283c838e836b7b4bbe30a35f1d53e5b8304",
+ "writer": {
+  "model": "fake",
+  "prompt": "paragraph_v1"
+ },
+ "numbers": {
+  "N-1": {
+   "fact": "R3",
+   "field": "value",
+   "value": 29.0,
+   "text": "29.0"
+  },
+  "N-2": {
+   "fact": "R3",
+   "field": "spread",
+   "value": 0.8,
+   "text": "0.8"
+  },
+  "N-3": {
+   "fact": "R3",
+   "field": "runs",
+   "value": 10,
+   "text": "10"
+  },
+  "N-4": {
+   "fact": "R4",
+   "field": "value",
+   "value": 50.0,
+   "text": "50.0"
+  },
+  "N-5": {
+   "fact": "R4",
+   "field": "spread",
+   "value": 3.7,
+   "text": "3.7"
+  }
+ },
+ "paragraphs": [
+  {
+   "id": "abs-1",
+   "section": "abstract",
+   "attempt": 1,
+   "text": "We revisit cache replacement for content delivery and measure tail latency on a CDN edge trace."
+  },
+  {
+   "id": "intro-1",
+   "section": "introduction",
+   "attempt": 1,
+   "text": "Earlier work {CITE:P3} studied the same trace under a different load."
+  },
+  {
+   "id": "rw-1",
+   "section": "related_work",
+   "attempt": 1,
+   "text": "⟦F2⟧AdaptiveCache was first described by its authors {CITE:P1}⟦/F2⟧, and later studies kept its design."
+  },
+  {
+   "id": "setup-1",
+   "section": "experimental_setup",
+   "attempt": 1,
+   "text": "As a baseline, ⟦R4#1⟧we run the recency-based LRU policy on the CDN edge trace on a 16-core server⟦/R4#1⟧."
+  },
+  {
+   "id": "res-1",
+   "section": "results",
+   "attempt": 1,
+   "text": "⟦R3⟧AdaptiveCache kept p99 latency at {N-1} ms (± {N-2} ms over {N-3} runs)⟦/R3⟧, whereas ⟦R4#2⟧the baseline from the setup section needed {N-4} ms (± {N-5} ms)⟦/R4#2⟧."
+  },
+  {
+   "id": "concl-1",
+   "section": "conclusion",
+   "attempt": 1,
+   "text": "⟦C1⟧Adaptive replacement lowers the p99 latency of edge caches⟦/C1⟧."
+  }
+ ],
+ "tables": []
+}

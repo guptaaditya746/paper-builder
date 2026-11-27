@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "paperbuilder/paper.schema.json",
+  "title": "paper: one checked paper, after the check step (final Markdown and exact positions)",
+  "description": "Made by checkstep.run / checkstep.fill from a draft, its plan and the world (docs/paper.md). Every position is a character offset into `text` (Python string index: Unicode code points, end exclusive), so text[start:end] is the exact substring.",
+  "type": "object",
+  "required": ["format", "paper", "title", "authors", "year", "venue", "plan_sha256", "writer", "status", "problems",
+               "repairs", "text", "paragraphs", "spans", "numbers", "references"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {"const": "paperbuilder.paper/1"},
+    "paper": {"type": "string", "pattern": "^P[0-9]+$"},
+    "title": {"type": "string"},
+    "authors": {"type": "array", "items": {"type": "string"}},
+    "year": {"type": "integer"},
+    "venue": {"type": "string"},
+    "plan_sha256": {"type": "string", "description": "copied from the draft: the plan the paper was written from"},
+    "writer": {"type": "object", "description": "copied from the draft: model and prompt"},
+    "status": {"enum": ["ok", "failed"]},
+    "problems": {
+      "type": "array",
+      "description": "failed: the problems left after repair (the reasons). ok: empty, or warnings only.",
+      "items": {
+        "type": "object",
+        "required": ["level", "where", "message", "fix", "paragraph", "check"],
+        "additionalProperties": false,
+        "properties": {
+          "level": {"enum": ["error", "warning"]},
+          "where": {"type": "string", "description": "e.g. P1 › res-1, or P5 › table T1 › row R9"},
+          "message": {"type": "string"},
+          "fix": {"type": "string"},
+          "paragraph": {"type": ["string", "null"],
+                        "description": "the paragraph a repair call can fix; null when the writer cannot fix it"},
+          "check": {"type": "string", "description": "short rule name, e.g. missing-span, typed-number"}
+        }
+      }
+    },
+    "repairs": {"type": "array", "items": {"type": "string"}, "uniqueItems": true,
+                "description": "paragraph ids that got their one repair call"},
+    "text": {"type": "string", "description": "the final Markdown; empty when failed"},
+    "paragraphs": {
+      "type": "array",
+      "description": "each paragraph's own text in `text` (tables not included); empty when failed",
+      "items": {
+        "type": "object",
+        "required": ["id", "section", "attempt", "start", "end"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {"type": "string"},
+          "section": {"type": "string"},
+          "attempt": {"type": "integer", "minimum": 1},
+          "start": {"type": "integer", "minimum": 0},
+          "end": {"type": "integer", "minimum": 0}
+        }
+      }
+    },
+    "spans": {
+      "type": "array",
+      "description": "one per fact placement (one per part for a distributed fact; a table row for a table placement) and one per claim span",
+      "items": {
+        "type": "object",
+        "required": ["kind", "id", "part", "form", "section", "paragraph", "start", "end"],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {"enum": ["fact", "claim"]},
+          "id": {"type": "string", "description": "the world fact id (R<n>, F<n>) or the plan claim id (C<n>)"},
+          "part": {"enum": [1, 2, null], "description": "distributed facts only, else null"},
+          "form": {"enum": ["sentence", "table"], "description": "table: the span is the whole Markdown row"},
+          "table": {"type": "string", "pattern": "^T[0-9]+$", "description": "table rows only: the draft's table id"},
+          "section": {"type": "string"},
+          "paragraph": {"type": "string", "description": "the plan paragraph (for a table row: the table's paragraph)"},
+          "level": {"enum": ["explicit", "paraphrased", "distributed", "complex", "contradictory"],
+                    "description": "facts only: the plan's difficulty level"},
+          "questions": {"type": "array", "items": {"type": "string"}, "description": "facts only: from the plan"},
+          "question": {"type": "string", "description": "claims only: the claim's question"},
+          "start": {"type": "integer", "minimum": 0},
+          "end": {"type": "integer", "minimum": 0}
+        }
+      }
+    },
+    "numbers": {
+      "type": "array",
+      "description": "where each filled-in number placeholder ended up",
+      "items": {
+        "type": "object",
+        "required": ["placeholder", "fact", "field", "section", "paragraph", "start", "end"],
+        "additionalProperties": false,
+        "properties": {
+          "placeholder": {"type": "string", "pattern": "^N-[0-9]+$"},
+          "fact": {"type": "string"},
+          "field": {"type": "string"},
+          "section": {"type": "string"},
+          "paragraph": {"type": "string"},
+          "table": {"type": "string", "pattern": "^T[0-9]+$"},
+          "start": {"type": "integer", "minimum": 0},
+          "end": {"type": "integer", "minimum": 0}
+        }
+      }
+    },
+    "references": {
+      "type": "array",
+      "description": "the numbered reference list: [number] in the text is this paper",
+      "items": {
+        "type": "object",
+        "required": ["number", "paper"],
+        "additionalProperties": false,
+        "properties": {"number": {"type": "integer", "minimum": 1}, "paper": {"type": "string", "pattern": "^P[0-9]+$"}}
+      }
+    }
+  },
+  "allOf": [
+    {"if": {"properties": {"status": {"const": "failed"}}},
+     "then": {"properties": {"problems": {"minItems": 1}, "text": {"const": ""}}}}
+  ]
+}

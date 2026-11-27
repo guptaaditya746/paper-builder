@@ -1,0 +1,153 @@
+{
+ "format": "paperbuilder.draft/1",
+ "paper": "P5",
+ "plan_sha256": "67ea5b6bd17a303e8acebb1ea38c895eafc513bacfebdfd7ce8358b465b56fe8",
+ "writer": {
+  "model": "fake",
+  "prompt": "paragraph_v1"
+ },
+ "numbers": {
+  "N-1": {
+   "fact": "R9",
+   "field": "value",
+   "value": 1683.0,
+   "text": "1,683"
+  },
+  "N-2": {
+   "fact": "R9",
+   "field": "spread",
+   "value": 108.0,
+   "text": "108"
+  },
+  "N-3": {
+   "fact": "R10",
+   "field": "value",
+   "value": 1588.0,
+   "text": "1,588"
+  },
+  "N-4": {
+   "fact": "R10",
+   "field": "spread",
+   "value": 52.0,
+   "text": "52"
+  },
+  "N-5": {
+   "fact": "R11",
+   "field": "value",
+   "value": 1281.0,
+   "text": "1,281"
+  },
+  "N-6": {
+   "fact": "R11",
+   "field": "spread",
+   "value": 49.0,
+   "text": "49"
+  },
+  "N-7": {
+   "fact": "R12",
+   "field": "value",
+   "value": 1086.0,
+   "text": "1,086"
+  },
+  "N-8": {
+   "fact": "R12",
+   "field": "spread",
+   "value": 78.0,
+   "text": "78"
+  },
+  "N-9": {
+   "fact": "R13",
+   "field": "value",
+   "value": 846.0,
+   "text": "846"
+  },
+  "N-10": {
+   "fact": "F1",
+   "field": "value",
+   "value": 0.9,
+   "text": "90"
+  }
+ },
+ "paragraphs": [
+  {
+   "id": "abs-1",
+   "section": "abstract",
+   "attempt": 1,
+   "text": "We compare five replacement policies on a read-heavy trace, and ⟦C1⟧AdaptiveCache gives the highest throughput of all known policies⟦/C1⟧."
+  },
+  {
+   "id": "intro-1",
+   "section": "introduction",
+   "attempt": 1,
+   "text": "Throughput limits how many requests a cache node can serve; prior work {CITE:P1} {CITE:P3} focused on latency."
+  },
+  {
+   "id": "method-1",
+   "section": "method",
+   "attempt": 1,
+   "text": "Besides the classic policies, ⟦R13#1⟧we include TinyLFU, a frequency-based admission filter, in every run⟦/R13#1⟧."
+  },
+  {
+   "id": "setup-1",
+   "section": "experimental_setup",
+   "attempt": 1,
+   "text": "All runs use the 64 GB testbed, and ⟦F1⟧{N-10}% of the requests in the read-heavy trace are reads⟦/F1⟧."
+  },
+  {
+   "id": "res-1",
+   "section": "results",
+   "attempt": 1,
+   "text": "{TAB:T1} lists the throughput of the three strongest policies."
+  },
+  {
+   "id": "res-2",
+   "section": "results",
+   "attempt": 1,
+   "text": "⟦R12⟧SegLRU served {N-7} req/s (± {N-8})⟦/R12⟧, and ⟦R13#2⟧the admission filter from the method section reached only {N-9} req/s⟦/R13#2⟧."
+  },
+  {
+   "id": "concl-1",
+   "section": "conclusion",
+   "attempt": 1,
+   "text": "⟦C1⟧No policy we know of beats AdaptiveCache on throughput⟦/C1⟧ (see {CITE:P1})."
+  }
+ ],
+ "tables": [
+  {
+   "id": "T1",
+   "paragraph": "res-1",
+   "caption": "Throughput on the read-heavy trace, as in {CITE:P3}.",
+   "columns": [
+    "Policy",
+    "Throughput (req/s)",
+    "Std. dev."
+   ],
+   "rows": [
+    {
+     "fact": "R9",
+     "cells": [
+      "AdaptiveCache",
+      "{N-1}",
+      "{N-2}"
+     ]
+    },
+    {
+     "fact": "R10",
+     "cells": [
+      "LRU",
+      "{N-3}",
+      "{N-4}"
+     ]
+    },
+    {
+     "fact": "R11",
+     "cells": [
+      "ClockPro | CP",
+      "{N-5}",
+      "{N-6}"
+     ]
+    }
+   ]
+  }
+ ]
+}
