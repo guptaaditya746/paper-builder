@@ -1,10 +1,12 @@
 # paper-builder
 
+**[paper-builder at a glance](docs/overview.md)**: the pipeline, why it is built this way, and the commands.
+
 Build synthetic computer-science papers from questions and their answers.
 
 You write the questions and their answers in one input file. The tool will build a set of invented research papers in which exactly that evidence exists, at known places, and report how well it worked.
 
-Status: **Phase 1**. Input checking (`lint`) works. `estimate`, `build` and `report` come in later phases.
+Status: all commands work: `lint`, `solve`, `estimate`, `build`, `reverify`, `variant`, `export` and `realism` (see the [overview](docs/overview.md)). The first real builds used Haiku through an OpenAI-compatible gateway; `config.example.yaml` shows how to set the models, including the Anthropic API with a key.
 
 ## Install
 
@@ -58,15 +60,40 @@ In `about`, a kind takes:
 - field values: `study: {year: 2019}`;
 - several names, saying how they combine: `{all: [A, B]}` or `{any: [A, B]}`.
 
+## Example output
+
+[`examples/sample-output/`](examples/sample-output/) holds part of one real build of the caching demo (10 papers, Haiku as writer, verifier and reader):
+- the input;
+- the questions with their gold answers;
+- `report.html`;
+- one plan;
+- three papers, each as the final text and with its planted spans marked.
+
+That build's main numbers, each with its exact 95% interval:
+
+| Measure | Result |
+|---|---|
+| Fact recall (planted facts the verifier confirms) | 74/79 = 94% [86, 98] |
+| Author claims verified | 6/6 |
+| Writer precision (planted spans / all statements the blind reader found) | 83/94 = 88% [80, 94] |
+| Contradictions | 0 of 56 judged claims [0, 6.4] |
+
+The one planted overclaim is listed as intended, not as an error.
+
 ## Ready-made schemas
 
 | Name | For |
 |---|---|
 | systems | caches, storage, servers: latency, throughput, energy |
-
-More (algorithms, security, software engineering, HCI) will follow.
+| algorithms | algorithms on input families and sizes: running time, approximation ratio, memory |
+| security | defenses, datasets, threat models: detection rate, false positives, attack success |
+| softeng | tools, benchmarks, languages: bugs found, precision, coverage |
+| hci | techniques, tasks, participant groups: completion time, error rate, SUS |
 
 ## Docs
 
+- `docs/overview.md`: the whole tool on one page, with diagrams
 - `docs/ops.md`: the answer types, with examples
+- `docs/studies.md`, `docs/verifyspans.md`, `docs/contradictions.md`: how claims are checked
+- `docs/variants.md`, `docs/export-thesis-seed.md`, `docs/realism.md`: variants, export, realism
 - `docs/origin.md`: code copied from paper-factory and thesis-scorer

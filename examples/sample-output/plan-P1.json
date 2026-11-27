@@ -1,0 +1,150 @@
+{
+ "format": "paperbuilder.plan/1",
+ "paper": "P1",
+ "sections": [
+  {
+   "name": "abstract",
+   "paragraphs": [
+    {
+     "id": "abs-1",
+     "placements": []
+    }
+   ]
+  },
+  {
+   "name": "introduction",
+   "paragraphs": [
+    {
+     "id": "intro-1",
+     "placements": []
+    }
+   ]
+  },
+  {
+   "name": "method",
+   "paragraphs": [
+    {
+     "id": "method-1",
+     "placements": []
+    }
+   ]
+  },
+  {
+   "name": "experimental_setup",
+   "paragraphs": [
+    {
+     "id": "setup-1",
+     "placements": [
+      {
+       "fact": "R1",
+       "form": "sentence",
+       "level": "distributed",
+       "questions": [
+        "q1"
+       ],
+       "part": 1
+      },
+      {
+       "fact": "F3",
+       "form": "sentence",
+       "level": "explicit",
+       "questions": []
+      }
+     ]
+    },
+    {
+     "id": "setup-2",
+     "placements": [
+      {
+       "fact": "F62",
+       "form": "sentence",
+       "level": "explicit",
+       "questions": []
+      }
+     ]
+    },
+    {
+     "id": "setup-3",
+     "placements": [
+      {
+       "fact": "F56",
+       "form": "sentence",
+       "level": "paraphrased",
+       "questions": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "results",
+   "paragraphs": [
+    {
+     "id": "res-1",
+     "placements": [
+      {
+       "fact": "R1",
+       "form": "sentence",
+       "level": "distributed",
+       "questions": [
+        "q1"
+       ],
+       "part": 2
+      },
+      {
+       "fact": "R2",
+       "form": "sentence",
+       "level": "explicit",
+       "questions": [
+        "q1"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "res-2",
+     "placements": [
+      {
+       "fact": "F51",
+       "form": "sentence",
+       "level": "explicit",
+       "questions": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "limitations",
+   "paragraphs": [
+    {
+     "id": "lim-1",
+     "placements": []
+    }
+   ]
+  },
+  {
+   "name": "conclusion",
+   "paragraphs": [
+    {
+     "id": "concl-1",
+     "placements": []
+    }
+   ]
+  }
+ ],
+ "author_claims": [
+  {
+   "id": "C1",
+   "question": "q1",
+   "statement": {
+    "op": "compare",
+    "direction": "improves"
+   },
+   "overclaims": false,
+   "paragraphs": [
+    "concl-1"
+   ]
+  }
+ ]
+}
