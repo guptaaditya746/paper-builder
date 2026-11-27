@@ -188,6 +188,9 @@ class _Maker:
             elif kind == "author_claim":
                 self.home[fid] = f["paper"]
                 self.section[fid] = "conclusion"
+            elif kind == "study":                           # how the study ran: the paper's experimental setup
+                self.home[fid] = f["paper"]
+                self.section[fid] = "experimental_setup"
             else:                                           # setup: a paper that uses the entity, least loaded
                 ent = str(f["entity"])
                 cands = sorted(users.get(ent) or self.w["papers"], key=self._pkey)

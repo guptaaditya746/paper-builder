@@ -293,7 +293,8 @@
             "setup",
             "citation",
             "author_claim",
-            "comparison"
+            "comparison",
+            "study"
           ]
         },
         "role": {
@@ -430,6 +431,18 @@
           },
           "then": {
             "$ref": "#/$defs/comparison"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "study"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/$defs/study_setup"
           }
         }
       ]
@@ -645,6 +658,49 @@
         "exact": {
           "type": "object",
           "description": "gold exact values: the answer recomputed from the world's results at full precision"
+        }
+      }
+    },
+    "study_setup": {
+      "description": "How one study was run (studies.py): its setting (every workload and condition its results use, by kind), runs, year and study kind. Background; the plan puts it in the paper's experimental setup.",
+      "required": [
+        "study",
+        "paper",
+        "setting",
+        "runs",
+        "year",
+        "study_kind"
+      ],
+      "properties": {
+        "study": {
+          "type": "string"
+        },
+        "paper": {
+          "type": "string"
+        },
+        "setting": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1
+          }
+        },
+        "runs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "year": {
+          "type": "integer"
+        },
+        "study_kind": {
+          "enum": [
+            "lab",
+            "simulation",
+            "deployment"
+          ]
         }
       }
     }

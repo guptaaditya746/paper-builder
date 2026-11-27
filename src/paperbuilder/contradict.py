@@ -14,6 +14,9 @@ Kinds of finding:
   when it has any for the pair, else all studies (a summary claim); related_work claims always use all studies.
   "Better" with no resolvable `against` is a best claim: the subject must have the best mean result.
 - cross_section: two reader claims in different sections of one paper disagree on direction or value.
+- world_setting: a sentence about the paper's own work ("we", "our", "this paper", "here") names a workload or
+  condition its studies did not run on, a study kind its studies are not (lab, simulation, deployment), a number of
+  runs or a year that none of its studies has. Related work and claims that cite a work are not judged this way.
 - planned_claim: a plan author claim (or placed world author-claim fact) with overclaims: false that the paper's own
   numbers or the world contradict.
 
@@ -42,6 +45,11 @@ OPPOSITE = {frozenset(("improves", "worsens"))}
 CHANGE_UNITS = {"%", "percent", "per cent", "percentage points"}
 OTHER_WORK = {"related_work"}            # sections that report other papers' work: all studies, no cross-section
 EPS = 1e-9
+OWN = re.compile(r"\b(?:we|our|ours|us|this (?:paper|study|work|article|section|evaluation|experiment)s?|"
+                 r"(?:used|reported|measured|studied|shown) here|in these experiments|"
+                 r"the experiments? (?:of|in) this)\b", re.I)
+RUNS_RX = re.compile(r"\b(\d+)\s+(?:independent\s+|repeated\s+|separate\s+)?(?:runs|repetitions|trials|repeats)\b", re.I)
+YEAR_RX = re.compile(r"\b((?:19|20)\d\d)\b")
 
 
 # ------------------------------------------------------------------ numbers
@@ -197,6 +205,18 @@ class _Paper:
         self.refs = {r["number"]: r["paper"] for r in paper.get("references", [])}
         self.placed = {pl["fact"]: g["id"] for s in (plan or {}).get("sections", []) for g in s["paragraphs"]
                        for pl in g["placements"]}
+        # the paper's own setup, from the world: setting entities per kind, study kinds, runs and years
+        from paperbuilder.studies import setting_kinds, setup_of
+        sids = list(W.w["papers"].get(self.pid, {}).get("studies", []))
+        self.own_setting: dict[str, set[str]] = defaultdict(set)
+        for sid in sids:
+            for k, v in setup_of(W.w, sid).items():
+                self.own_setting[k] |= set(v)
+        self.setting_kinds = set(setting_kinds(W.w))
+        self.study_facts = [f for f in W.w["facts"] if f["kind"] == "study" and f["study"] in sids]
+        self.own_kinds = {f["study_kind"] for f in self.study_facts}
+        self.own_runs = {W.w["studies"][s]["runs"] for s in sids}
+        self.own_years = {W.w["studies"][s]["year"] for s in sids}
 
     # ---------------------------------------------------------------- run
     def run(self) -> dict[str, Any]:
@@ -336,6 +356,14 @@ class _Paper:
         if text and text[c["start"]:c["end"]] != c["quote"]:
             self._skip(c, "quote not at its place in the paper")
             return None
+        n0 = len(self.findings)
+        cat = self._categorical(c)
+        if cat:
+            self.judgeable.add(c["id"])
+            self.judged.add(c["id"])
+            self.linked.setdefault(c["id"], "setup")
+            if len(self.findings) > n0:              # already wrong about the setup: not judged again
+                return None
         r = Resolved(self.W, c)
         if r.main is not None:
             self.linked[c["id"]] = "words"
@@ -348,6 +376,8 @@ class _Paper:
                 self.judgeable.add(c["id"])
         else:
             cited = [self.refs[int(n)] for n in re.findall(r"\[(\d+)\]", c["quote"]) if int(n) in self.refs]
+            if cat:
+                return None
             if cited:
                 self.linked[c["id"]] = "citation"
                 self._skip(c, f"citation of {', '.join(dict.fromkeys(cited))}: its stance is checked by the span "
@@ -364,9 +394,54 @@ class _Paper:
             did = self._direction(r) or did
         if did:
             self.judged.add(c["id"])
-        elif not any(u["claim"] == c["id"] for u in self.unjudged):
+        elif not cat and not any(u["claim"] == c["id"] for u in self.unjudged):
             self._skip(c, "nothing to check")
         return r
+
+    def _sentence(self, c: dict[str, Any]) -> str:
+        """The sentence of the paper text the claim's quote sits in."""
+        text = self.paper.get("text", "")
+        a = max(text.rfind(". ", 0, c["start"]), text.rfind("\n", 0, c["start"])) + 1
+        ends = [i for i in (text.find(". ", c["end"]), text.find("\n", c["end"])) if i >= 0]
+        return text[a:min(ends) + 1 if ends else len(text)]
+
+    def _categorical(self, c: dict[str, Any]) -> bool:
+        """world_setting: the claim, in a sentence about the paper's own work, names a setting, study kind, number of
+        runs or year; each is compared with the paper's studies. True: the claim gave something to compare."""
+        if not self.own_setting or c["section"] in OTHER_WORK or c["kind"] == "citation":
+            return False
+        if not OWN.search(self._sentence(c)):
+            return False
+        from paperbuilder.studies import kinds_in
+        quote = c["quote"]
+        cites = bool(re.search(r"\[\d+(?:\s*[,;]\s*\d+)*\]", quote))     # may describe the cited work's setup
+        W = self.W
+        named = [] if cites else [e for e in W.find(quote) if W.kind(e) in self.setting_kinds]
+        kinds = {} if cites or not self.own_kinds else kinds_in(quote)
+        runs = [int(m.group(1)) for m in RUNS_RX.finditer(quote)]
+        years = [int(m.group(1)) for m in YEAR_RX.finditer(quote)]
+        if not (named or kinds or runs or years):
+            return False
+        sf = [f["id"] for f in self.study_facts]
+        wrong = [e for e in named if e not in self.own_setting.get(W.kind(e), set())]
+        if wrong:
+            own = sorted(W.name(e) for k in {W.kind(e) for e in wrong} for e in self.own_setting.get(k, set()))
+            self._find("world_setting", "error", [c], sf, f"the paper's own {', '.join(sorted({W.kind(e) for e in wrong}))}",
+                       {"setting": own}, {"setting": [W.name(e) for e in wrong]})
+        bad_kinds = sorted(k for k in kinds if k not in self.own_kinds)
+        if bad_kinds:
+            self._find("world_setting", "error", [c], sf, "the kind of the paper's own study",
+                       {"study_kind": sorted(self.own_kinds)},
+                       {"study_kind": bad_kinds, "words": [w for k in bad_kinds for w in kinds[k]]})
+        bad_runs = [n for n in runs if n not in self.own_runs]
+        if bad_runs:
+            self._find("world_setting", "error", [c], sf, "the number of runs of the paper's own study",
+                       {"runs": sorted(self.own_runs)}, {"runs": bad_runs})
+        bad_years = [y for y in years if y not in self.own_years]
+        if bad_years:
+            self._find("world_setting", "error", [c], sf, "the year of the paper's own study",
+                       {"year": sorted(self.own_years)}, {"year": bad_years})
+        return True
 
     def _span_results(self, c: dict[str, Any]) -> list[dict[str, Any]]:
         """The result facts of the planted spans a (non-addition) claim sits in; a comparison gives its first result."""
@@ -795,7 +870,8 @@ def rates(results: list[dict[str, Any]], papers: list[dict[str, Any]]) -> dict[s
                                    n),
         "contradictions": len(fs),
         "per_paper": round(len(fs) / n, 4) if n else None,
-        "by_kind": {k: kinds[k] for k in ("world_value", "world_direction", "cross_section", "planned_claim")},
+        "by_kind": {k: kinds[k] for k in ("world_value", "world_direction", "world_setting", "cross_section",
+                                           "planned_claim")},
         "by_severity": {k: sev[k] for k in ("error", "warning")},
         "intended": {"overclaims": sum(len(r["intended"]) for r in results),
                      "reader_claims": sum(r["counts"]["intended"] for r in results),

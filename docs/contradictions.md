@@ -116,3 +116,23 @@ A reader claim is judged only when it is linked to the world. There are three wa
 - **citation:** its quote holds a reference "[n]", which is linked to the cited paper. Its stance is checked by the span verifier, not here.
 
 `rates()` reports the linked share next to the judged share, and report.html shows it next to the contradiction count.
+
+## world_setting (categorical claims)
+
+A reader claim is checked against the paper's own setup only when all of these hold:
+
+- It is not in related work.
+- It is not a citation claim.
+- Its sentence is about the paper's own work: "we", "our", "this paper / study / work / section", "used here", and
+  similar words.
+
+Its quote is then compared with the paper's studies (docs/studies.md):
+
+- **Setting:** every workload and condition it names. This is skipped when the quote cites a work with `[n]`,
+  because it may describe that work's setup.
+- **Study kind:** lab, simulation or deployment, found with `studies.kinds_in`.
+- **Runs:** "N runs / repetitions / trials".
+- **Year:** a year from 1900 to 2099.
+
+A mismatch is an error finding. A claim that names any of these counts as judgeable even when it is right. A claim
+linked only this way is counted under `linked_by.setup`.

@@ -334,6 +334,18 @@ def _statement(W: World, f: dict[str, Any], nums: Numbers | None, *, part: int |
             return f"{lead}: {add('value', val, number_text(val, year=year))}", ent, ph, [], f["entity"]
         return f"{lead}: {val}", ent, [], [], f["entity"]
 
+    if k == "study":
+        from paperbuilder.studies import KIND_WORDS
+        n_studies = len((W.w["papers"].get(f["paper"]) or {}).get("studies") or [])
+        subject = "the study of this paper" if n_studies <= 1 else "one study of this paper"
+        where = " and ".join(", ".join(W.name(e) for e in ids) for ids in f["setting"].values())
+        s = f"{subject} ran on {where}; it is {KIND_WORDS[f['study_kind']]}"
+        if nums is not None:
+            runs_said.add(f["study"])
+            s += (f"; {add('runs', f['runs'], number_text(f['runs']))} runs per setting; carried out in "
+                  f"{add('year', f['year'], number_text(f['year'], year=True))}")
+        return s, subject, ph, [], None
+
     if k == "citation":
         if f["cites"] not in cites:
             raise ValueError(f"citation fact {fid}: paper {f['paper']} does not cite {f['cites']} in world.json")
@@ -498,7 +510,8 @@ def requests(plan: dict[str, Any], world: dict[str, Any], settings: dict[str, An
                 st, subject, ph, crefs, ref = _statement(
                     W, f, nums if carries else None, part=part, part1_section=other if part == 2 else None,
                     runs_said=runs_said, cites=cites)
-                items.append(FactItem(marker=f"{f['id']}#{part}" if part else f["id"], fact=f["id"], kind=f["kind"],
+                items.append(FactItem(marker=f"{f['id']}#{part}" if part else f["id"], fact=f["id"],
+                                      kind="setup" if f["kind"] == "study" else f["kind"],   # the prompt's kinds
                                       level=x["level"], part=part, subject=subject, statement=st,
                                       how=_how(W, f["kind"], x["level"], part, ref, other), numbers=ph, citations=crefs))
             para_tables = []

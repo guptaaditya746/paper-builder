@@ -81,12 +81,12 @@
             "type": "integer",
             "minimum": 0
           },
-          "description": "linked claims per way: words, plan, citation"
+          "description": "linked claims per way: words, plan, citation, setup (only study-kind words, runs or a year)"
         },
         "judgeable": {
           "type": "integer",
           "minimum": 0,
-          "description": "reader claims linked to a world entity (words or plan) that give a value or a direction"
+          "description": "reader claims linked to a world entity (words or plan) that give a value or a direction, plus claims about the paper's own work that name a setting, a study kind, runs or a year (world_setting)"
         },
         "judgeable_judged": {
           "type": "integer",
@@ -160,6 +160,7 @@
           "enum": [
             "world_value",
             "world_direction",
+            "world_setting",
             "cross_section",
             "planned_claim"
           ]

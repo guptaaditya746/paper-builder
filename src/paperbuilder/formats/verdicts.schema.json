@@ -124,6 +124,8 @@
             "subject_named",
             "measure_named",
             "setting_fits",
+            "year_fits",
+            "kind_fits",
             "numbers_match",
             "direction_fits",
             "cites_paper",

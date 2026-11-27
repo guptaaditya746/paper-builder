@@ -54,11 +54,11 @@ def test_control_files_follow_the_reader_claims_schema():
 def test_example_reader_claims_have_no_contradictions():
     res = run(*demo())
     assert res["findings"] == [] and res["intended"] == []
-    assert res["counts"] == {"claims": 6, "judged": 4, "linked": 6, "linked_by": {"words": 6}, "judgeable": 4,
-                             "judgeable_judged": 4, "contradicted": 0, "unmatched": 0,
-                             "not_judged": 2, "findings": 0,
+    assert res["counts"] == {"claims": 6, "judged": 5, "linked": 6, "linked_by": {"words": 6}, "judgeable": 5,
+                             "judgeable_judged": 5, "contradicted": 0, "unmatched": 0,
+                             "not_judged": 1, "findings": 0,
                              "intended": 0}
-    assert {u["claim"] for u in res["unjudged"]} == {"P1-setup-1-c1", "P1-concl-1-c2"}     # nothing to check
+    assert {u["claim"] for u in res["unjudged"]} == {"P1-concl-1-c2"}     # nothing to check; setup-1-c1: own setup, fits
 
 
 def test_wrong_value_in_results_is_caught_and_the_spread_is_not():
@@ -283,7 +283,8 @@ def test_rates_on_a_hand_checked_set():
     r = X.rates(results, [p for p, _ in pairs])
     assert r["papers"] == 4 and r["contradictions"] == 6 and r["per_paper"] == 1.5
     assert r["papers_with_contradiction"] == {"k": 3, "n": 4, "rate": 0.75, "ci95": [0.1941, 0.9937]}
-    assert r["by_kind"] == {"world_value": 1, "world_direction": 2, "cross_section": 3, "planned_claim": 0}
+    assert r["by_kind"] == {"world_value": 1, "world_direction": 2, "world_setting": 0, "cross_section": 3,
+                           "planned_claim": 0}
     assert r["by_severity"] == {"error": 6, "warning": 0}
     assert r["intended"]["overclaims"] == 0 and r["intended"]["papers"]["ci95"] == [0.0, 0.6024]
     assert r["reader_claims"]["total"] == 26 and r["reader_claims"]["unmatched"]["k"] == 0

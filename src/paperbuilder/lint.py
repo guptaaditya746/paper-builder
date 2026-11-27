@@ -26,6 +26,7 @@ DEFAULTS: dict[str, Any] = {
     "difficulty": {"explicit": 0.4, "paraphrased": 0.2, "distributed": 0.2, "complex": 0.1, "contradictory": 0.1},
     "distractors_per_question": 2, "years": [2015, 2025],
     "citations": {"per_paper": [3, 8], "disagreeing_share": 0.2},
+    "study_kinds": {"lab": 0.7, "simulation": 0.2, "deployment": 0.1},
 }
 PER_QUESTION = ("papers_per_question", "difficulty", "distractors_per_question")   # defaults a question may override
 QUESTION_KEYS = ("id", "text", "about", "answer", "evidence_level", "overclaiming_papers") + PER_QUESTION
@@ -266,6 +267,14 @@ def _setting(ctx: Ctx, where: str, k: str, v: Any) -> None:
     elif k == "years":
         if (not isinstance(v, list) or len(v) != 2 or not all(isinstance(x, int) for x in v) or v[0] > v[1]):
             ctx.error(where, f"should be [first year, last year], got {v!r}", "e.g. [2015, 2025]")
+    elif k == "study_kinds":
+        kinds = ("lab", "simulation", "deployment")
+        if not isinstance(v, dict) or not v:
+            ctx.error(where, "should give a share per study kind", f"kinds: {', '.join(kinds)}; e.g. {{lab: 1}}")
+            return
+        ctx.unknown_keys(v, kinds, where, "study kind")
+        if any(not is_number(x) or x < 0 for x in v.values()) or abs(sum(v.values()) - 1) > 1e-6:
+            ctx.error(where, f"the shares should be numbers of at least 0 that add up to 1, got {v!r}")
     elif k == "citations":
         if not isinstance(v, dict):
             ctx.error(where, "should be {per_paper: [low, high], disagreeing_share: share}")

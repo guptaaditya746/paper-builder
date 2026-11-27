@@ -41,8 +41,9 @@ PROMPT = "verify_span_v1"
 PROMPT_FILE = Path(__file__).resolve().parent / "prompts" / f"{PROMPT}.md"
 SYSTEM = "You check whether one span of a paper states one given fact. Answer with one JSON object only."
 STEP = "verify-span"
-GATES = ("subject_named", "measure_named", "setting_fits", "numbers_match", "direction_fits", "cites_paper",
-         "stance_fits")
+GATES = ("subject_named", "measure_named", "setting_fits", "year_fits", "kind_fits", "numbers_match",
+         "direction_fits", "cites_paper", "stance_fits")
+YEAR = re.compile(r"^(?:19|20)\d\d$")
 STRICT_LEVELS = {"explicit", None}       # name gates bind only here; other levels leave names to the verifier
 STANCE_WORDS = {
     "agrees": r"agree\w*|consistent with|in line with|confirm\w*|support\w*|matches|matching|corroborat\w*|"
@@ -132,6 +133,11 @@ class Target:
     cite_no: int | None = None                  # citation facts: the reference number of the cited paper
     stance: str | None = None                   # citation facts: agrees | disagrees | neutral
     level: str | None = None                    # the planned difficulty level (name gates bind only on explicit)
+    setting_ids: dict[str, list[str]] | None = None   # kind -> the fact's own setting entities, per context field
+    setting_required: bool = False              # study facts: every setting entity must be named (explicit level)
+    year: int | None = None                     # the study's year: a year in the span must be this one
+    year_required: bool = False                 # study facts: the year must be stated
+    study_kind: str | None = None               # study facts: lab | simulation | deployment
     words: dict[str, str | None] = field(default_factory=dict)   # the fact in plain words, for the verifier
     problem: str | None = None                  # an id that is neither a world fact nor a plan claim
 
@@ -258,6 +264,9 @@ def target(span: dict[str, Any], paper: dict[str, Any], world: dict[str, Any], p
         t.measure = None if part == 1 else f["measure"]
         kinds = {world["entities"][v]["kind"] for kk, v in f["about"].items() if kk != key and v in world["entities"]}
         t.setting = (set(f["about"].values()), kinds)
+        t.setting_ids = {world["entities"][v]["kind"]: [v] for kk, v in f["about"].items()
+                         if kk != key and v in world["entities"]}
+        t.year = world["studies"].get(f.get("study"), {}).get("year")
         t.numbers = _result_numbers(world, f)
         t.main = None if part == 1 else "value"
         t.words = _result_words(world, f, part)
@@ -273,6 +282,9 @@ def target(span: dict[str, Any], paper: dict[str, Any], world: dict[str, Any], p
         same = [kk for kk in a["about"] if kk not in diff]
         t.setting = (set(a["about"].values()) | set(b["about"].values()),
                      {world["entities"][a["about"][kk]]["kind"] for kk in same if a["about"][kk] in world["entities"]})
+        t.setting_ids = {world["entities"][a["about"][kk]]["kind"]: [a["about"][kk]] for kk in same
+                         if a["about"][kk] in world["entities"]}
+        t.year = world["studies"].get(a.get("study"), {}).get("year")
         v = float(f["change"]["value"])
         t.numbers = [Num("change", abs(v), _own_decimals(abs(v)))]
         t.main = None if part == 1 else "change"
@@ -298,6 +310,20 @@ def target(span: dict[str, Any], paper: dict[str, Any], world: dict[str, Any], p
             shown += f" (may be written as {canon(str(Decimal(str(val)) * 100))}%)"
         t.words = {"subject": _name(world, f["entity"]), "measure": f["field"].replace("_", " "), "setting": None,
                    "value": f"not in this part: the other part gives {shown}" if part == 1 else shown}
+    elif k == "study":
+        from paperbuilder.studies import KIND_WORDS
+        ids = [e for v in f["setting"].values() for e in v]
+        t.setting = (set(ids), {world["entities"][e]["kind"] for e in ids if e in world["entities"]})
+        t.setting_ids = {k2: list(v) for k2, v in f["setting"].items()}
+        t.setting_required = t.level in STRICT_LEVELS
+        t.year, t.year_required = int(f["year"]), True
+        t.study_kind = f["study_kind"]
+        t.numbers = [Num("runs", f["runs"], 0), Num("year", f["year"], 0)]
+        t.main = "runs"
+        where = " and ".join(_name(world, e) for e in ids)
+        t.words = {"subject": "the study of this paper", "measure": "how and where the study ran",
+                   "setting": where, "value": f"{KIND_WORDS[f['study_kind']]}; {f['runs']} runs per setting; "
+                                              f"carried out in {f['year']}"}
     elif k == "citation":
         refs = {r["paper"]: r["number"] for r in paper.get("references", [])}
         t.cite_no = refs.get(f["cites"])
@@ -494,19 +520,52 @@ def gates(span: dict[str, Any], paper: dict[str, Any], world: dict[str, Any], pl
         allowed, kinds = t.setting
         wrong = list(dict.fromkeys(e for e in ids if world["entities"][e]["kind"] in kinds and e not in allowed))
         own = list(dict.fromkeys(e for e in ids if world["entities"][e]["kind"] in kinds and e in allowed))
+        per = t.setting_ids or {}
+        missing = {k: [e for e in v if e not in ids] for k, v in per.items()}
+        missing = {k: v for k, v in missing.items() if v}
+        fields = "; ".join(f"{k}: " + (f"names {_and([_name(world, e) for e in v if e in ids])}"
+                                       if not missing.get(k) else
+                                       f"{_and([_name(world, e) for e in missing[k]])} not named")
+                           for k, v in per.items())
         if wrong:
             out.append(_gate("setting_fits", False, f"names {_and([_name(world, e) for e in wrong])}, which is not "
-                             f"the setting of {t.fid}"))
-        elif own:
-            out.append(_gate("setting_fits", True, f"names {_and([_name(world, e) for e in own])} (the setting of "
-                             f"{t.fid})"))
+                             f"the setting of {t.fid}" + (f" ({fields})" if fields else "")))
+        elif missing and t.setting_required:
+            out.append(_gate("setting_fits", False, f"the setting is not complete: {fields}"))
+        elif own or per:
+            out.append(_gate("setting_fits", True, (fields or f"names {_and([_name(world, e) for e in own])}")
+                             + (" (a setting not named may be given by the paragraph)" if missing else "")))
         else:
             out.append(_gate("setting_fits", True, "no other workload or condition named"))
+    # year_fits
+    if t.year is not None:
+        years = [r for r in number_hits(text, names) if YEAR.match(r)]
+        wrong_y = [y for y in years if int(y) != t.year]
+        if wrong_y:
+            out.append(_gate("year_fits", False, f"says {_and(wrong_y)}; the study of {t.fid} is from {t.year}"))
+        elif t.year_required and not years:
+            out.append(_gate("year_fits", False, f"no year in the span; the study is from {t.year}"))
+        elif years:
+            out.append(_gate("year_fits", True, f"{t.year}, as in the world"))
+    # kind_fits (study facts)
+    if t.study_kind is not None:
+        from paperbuilder.studies import kinds_in
+        found = kinds_in(text)
+        other = sorted(k for k in found if k != t.study_kind)
+        if other:
+            out.append(_gate("kind_fits", False, f"{_and([repr(w) for k in other for w in found[k]])} reads as "
+                             f"{_and(other)}; the study is {t.study_kind}"))
+        elif t.study_kind not in found:
+            out.append(_gate("kind_fits", False, f"no word that says the study is {t.study_kind}"))
+        else:
+            out.append(_gate("kind_fits", True, f"{_and([repr(w) for w in found[t.study_kind]])}: {t.study_kind}, "
+                             "as planned"))
     # numbers_match
     if t.numbers is not None:
         raws = number_hits(text, names)
         with_names = number_hits(text, names, keep_names=True)
-        bad = [r for r in raws if not any(matches(r, n) for n in t.numbers)]
+        bad = [r for r in raws if not any(matches(r, n) for n in t.numbers)
+               and not (t.year is not None and YEAR.match(r))]       # years: year_fits judges them
         main = next((n for n in t.numbers if n.label == t.main), None)
         listed = ", ".join(f"{n.label} {_fmt(n)}" for n in t.numbers) or "none"
         if bad:

@@ -337,6 +337,20 @@ class _Checker:
             f = self.facts.get(sp.id)
             if f is not None and f["kind"] == "comparison" and sp.part in (None, 2):
                 self.check_direction(f, span_text(toks, sp), label(sp.id, sp.part), err)
+            if f is not None and f["kind"] == "study":
+                self.check_study_kind(f, span_text(toks, sp), label(sp.id, sp.part), err)
+
+    def check_study_kind(self, f: dict[str, Any], text: str, mark: str, err: Callable[..., None]) -> None:
+        """A study fact names its study kind (lab, simulation, deployment) and no other kind."""
+        from paperbuilder.studies import KIND_WORDS, kinds_in
+        want = f["study_kind"]
+        found = kinds_in(text)
+        other = sorted(k for k in found if k != want)
+        if other:
+            err("study-kind", f"⟦{mark}⟧ says {', '.join(repr(w) for k in other for w in found[k])}, but the study "
+                f"is {KIND_WORDS[want]}", f"say it is {KIND_WORDS[want].split(',')[0]}")
+        elif want not in found:
+            err("study-kind", f"⟦{mark}⟧ does not say what kind of study it is", f"say it is {KIND_WORDS[want].split(',')[0]}")
 
     def check_direction(self, f: dict[str, Any], text: str, mark: str, err: Callable[..., None]) -> None:
         """A comparison's change is printed as a size; its direction is in words. The words must match the world's

@@ -119,3 +119,13 @@ from paperfactory/labels.py. See the module docstring.
 - **The parts of a distributed fact are judged together.** Each part keeps its own gates. A binding gate that fails in any part fails the fact. One model call sees all parts at once, and both parts get the same verdict.
 - **Name gates follow the planned level.** On explicit facts, table rows and claims, `subject_named` and `measure_named` bind: a missing name fails the span. On other levels (paraphrased, distributed, complex, contradictory) they are advisory (`binding: false`), and the verifier decides. Naming a different measure always binds.
 - **Numbers inside names count for their own fact.** In "the 24-core VM has 24 cores", the alias "24 cores" holds the setup value 24.
+
+## Context fields (setting, year, study kind)
+
+- **`setting_fits`** reports each context field of the fact separately, for example "workload: names Grozos trace;
+  condition: 24-core VM not named".
+  - Naming another entity of a setting kind always fails.
+  - A setting that is not named fails only for an explicit study fact. Elsewhere the paragraph may give it.
+- **`year_fits`**: any year in the span (1900 to 2099, not inside a name) must be the study's year. A study fact must
+  state its year. `numbers_match` leaves years to this gate.
+- **`kind_fits`** (study facts only): the span names the planned study kind and no other.
