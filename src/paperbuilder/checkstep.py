@@ -44,6 +44,11 @@ HEADINGS = {"abstract": "Abstract", "introduction": "Introduction", "related_wor
 TOKEN = re.compile(r"⟦(?P<close>/?)(?P<id>[A-Za-z][A-Za-z0-9-]*)(?:#(?P<part>[0-9]+))?⟧"
                    r"|\{N-(?P<num>[0-9]+)\}|\{CITE:(?P<cite>P[0-9]+)\}|\{TAB:(?P<tab>T[0-9]+)\}")
 BROKEN = re.compile(r"⟦|⟧|\{\s*(?:N\s*-|CITE|TAB)")
+META = re.compile(   # the writer talking about its task instead of writing the paper
+    r"\bfacts? list\b|\bI (?:cannot|can't|can not|am unable|would need|will need|do not have|don't have)\b|"
+    r"\bas an AI\b|\bunder the rules\b|\bplease (?:supply|provide|send|share)\b|"
+    r"\b(?:the|this) (?:input|request|prompt) (?:lists|gives|contains|says|has|provides)\b|"
+    r"\bno facts(?:, no claims)?\b|\bthe instructions\b", re.I)
 
 Repair = Callable[[str, list["Problem"]], str]
 
@@ -319,6 +324,11 @@ class _Checker:
         for b in broken:
             err("broken-marker", f'"{b}" is not part of a well-formed marker',
                 "write markers exactly as ⟦R3⟧ … ⟦/R3⟧, {N-17}, {CITE:P3} or {TAB:T1}")
+        meta = list(dict.fromkeys(m.group() for m in META.finditer(text)))
+        if meta:
+            err("meta-text", f"the paragraph talks about the writing task ({', '.join(repr(x) for x in meta)}) "
+                "instead of being part of the paper",
+                "write the paragraph as part of the paper; with no facts, write general framing for the section")
         spans, inner, errs = structure(toks)
         for e in errs:
             err("span-structure", e, "close every span with its own closing marker before the next span opens")

@@ -610,13 +610,44 @@ def run_compare(sample: Path, papers_dir: Path, out: Path | None = None) -> tupl
     return j, m
 
 
+def candidates_from_manifest(manifest: Path, out: Path) -> dict[str, Any]:
+    """Write out/candidates.json holding exactly the manifest's papers, so `download` fetches the same sample
+    again (the raw texts are not in git)."""
+    m = json.loads(manifest.read_text(encoding="utf-8"))
+    doc = {"source": m["source"], "licences_allowed": m["licences_allowed"], "subfields": m["subfields"],
+           "from_manifest": str(manifest),
+           "candidates": [{"id": p["id"], "subfield": p["subfield"], "primary": p["primary_category"],
+                           "licence": p["licence"], "licence_url": p["licence_url"], "title": p["title"],
+                           "created": p["created"], "text_sha256": p["text_sha256"]} for p in m["papers"]]}
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "candidates.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    return doc
+
+
+def default_out() -> Path:
+    """config.yaml's realism_dir when set, else runs/realism."""
+    try:
+        from paperbuilder import config
+        s = config.read()
+        if s.realism_dir is not None:
+            return s.realism_dir
+    except Exception:       # no config.yaml: the default folder
+        pass
+    return Path("runs/realism")
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(prog="python -m paperbuilder.realsample")
-    ap.add_argument("step", choices=["candidates", "download", "measure"])
-    ap.add_argument("--out", type=Path, default=Path("runs/realism"), help="raw texts and logs (not in git)")
+    ap.add_argument("step", choices=["candidates", "from-manifest", "download", "measure"])
+    ap.add_argument("--out", type=Path, default=None,
+                    help="raw texts and logs, not in git (default: config.yaml realism_dir, else runs/realism)")
     ap.add_argument("--data", type=Path, default=Path("data/realism"), help="manifest and stats (in git)")
     a = ap.parse_args(argv)
-    if a.step == "candidates":
+    a.out = a.out or default_out()
+    if a.step == "from-manifest":
+        doc = candidates_from_manifest(a.data / "manifest-cs.json", a.out)
+        print(f"{len(doc['candidates'])} papers from the manifest -> {a.out / 'candidates.json'}")
+    elif a.step == "candidates":
         doc = run_candidates(a.out)
         print(summary_md(doc["licence_summary"]))
     elif a.step == "download":

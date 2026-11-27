@@ -1,6 +1,7 @@
 # Copy to config.yaml and edit. Keys live in the environment or in env_file, never here.
 env_file: .env
 cache_dir: runs/cache            # model calls are cached by input; a stopped build resumes
+realism_dir: ../paper-builder-data/realism-cs   # optional: raw real-paper texts for the realism check (outside git)
 allow_same_model: false          # true lets the verifier be the writer's model; every output then says so
 
 roles:

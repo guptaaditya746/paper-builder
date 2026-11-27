@@ -1,6 +1,7 @@
 """config.yaml: which model plays each role, where calls are cached, and local paths.
 
     env_file: .env                 # API keys live here or in the environment, never in config.yaml
+    realism_dir: ../paper-builder-data/realism-cs   # optional: raw real-paper texts (not in git)
     cache_dir: runs/cache          # every model call is cached by a hash of its input, so a stopped build resumes
     allow_same_model: false        # true allows the verifier to be the writer's model; outputs then say so
     roles:
@@ -67,6 +68,7 @@ class Settings:
     env_path: Path
     allow_same_model: bool = False
     notes: list[str] = field(default_factory=list)
+    realism_dir: Path | None = None     # raw real-paper texts for the realism check (outside git)
 
     def role(self, name: str) -> Role:
         if name not in self.roles:
@@ -126,10 +128,11 @@ def _role(name: str, raw: Any) -> Role:
 
 def settings(raw: dict[str, Any], base: Path = Path(".")) -> Settings:
     """Settings from a parsed config.yaml. Raises ConfigError (plain words, with a fix)."""
-    unknown = [k for k in raw if k not in ("env_file", "cache_dir", "allow_same_model", "roles")]
+    unknown = [k for k in raw if k not in ("env_file", "cache_dir", "allow_same_model", "roles",
+                                       "realism_dir")]
     if unknown:
         raise ConfigError(f"config.yaml: unknown key(s) {', '.join(unknown)}; keys: env_file, cache_dir, "
-                          "allow_same_model, roles")
+                          "allow_same_model, roles, realism_dir")
     roles_raw = raw.get("roles") or {}
     if not isinstance(roles_raw, dict):
         raise ConfigError("config.yaml › roles: should list writer, verifier and reader")
@@ -141,6 +144,8 @@ def settings(raw: dict[str, Any], base: Path = Path(".")) -> Settings:
     if not isinstance(allow, bool):
         raise ConfigError("config.yaml › allow_same_model: should be true or false")
     s = Settings(roles, base / raw.get("cache_dir", "runs/cache"), base / raw.get("env_file", ".env"), allow)
+    if raw.get("realism_dir"):
+        s.realism_dir = base / str(raw["realism_dir"])
     w, v = roles.get("writer"), roles.get("verifier")
     if w and v and w.provider != "fake" and w.identity == v.identity:
         if not allow:

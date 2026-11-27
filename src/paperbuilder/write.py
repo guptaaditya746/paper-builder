@@ -52,6 +52,12 @@ RULES: tuple[str, ...] = (
     "`style.cites_per_100_words` citations per 100 words.",
 )
 
+NO_FACTS_RULE = (
+    "This paragraph has no facts, claims or tables: write two to four sentences of general framing for its section "
+    "(why the topic matters, what the section is for), in the voice of the paper. Name no specific system, approach, "
+    "workload, dataset, hardware or measure, give no results, numbers or comparisons, and never mention the input, "
+    "the facts list, these rules or what you can or cannot write.")
+
 SECTION_WORDS = {s: s.replace("_", " ") for s in SECTION_ORDER}
 
 
@@ -537,9 +543,10 @@ def requests(plan: dict[str, Any], world: dict[str, Any], settings: dict[str, An
             if earlier:
                 before += "; earlier in this section: " + ", ".join(earlier)
             position = f"paragraph {i + 1} of {len(paras)} in the {SECTION_WORDS[sec['name']]} section{before}"
+            empty = {"rules": [*RULES, NO_FACTS_RULE]} if not (items or claims or para_tables) else {}
             out.append(ParagraphRequest(paper=plan["paper"], title=paper["title"], section=sec["name"],
                                         paragraph=para["id"], position=position, facts=items, claims=claims,
-                                        citations=citations, tables=para_tables, style=style))
+                                        citations=citations, tables=para_tables, style=style, **empty))
         done_sections.append(sec["name"])
     return out, nums.table, tables
 

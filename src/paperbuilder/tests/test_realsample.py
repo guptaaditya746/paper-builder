@@ -222,3 +222,11 @@ def test_cli_realism_command(tmp_path: Path) -> None:
     assert cli.main(["realism", "--sample", str(tmp_path / "manifest-cs.json"), "--papers",
                      str(tmp_path / "papers"), "--out", str(out)]) == 0
     assert (out / "realism-cs.md").exists() and (out / "realism-cs.json").exists()
+
+
+def test_summary_is_skipped_only_before_the_body():
+    from paperbuilder import realism
+    body = " ".join(["word"] * 30) + "."
+    md = f"# Title\n\n## Summary\n\nFirst {body}\n\n## Introduction\n\nSecond {body}\n\n## Summary\n\nThird {body}\n"
+    got = [t.split()[0] for _, t in realism.body_paragraphs(md, 100)]
+    assert got == ["Second", "Third"]

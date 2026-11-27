@@ -71,11 +71,12 @@ METHOD = (f"body paragraphs only (>= {MIN_WORDS} words, <= {MAX_PARAS} per paper
 
 # ------------------------------------------------------------------ sections and paragraphs
 SKIP_SECTION = re.compile(
-    r"^\W*(?:\d+(?:\.\d+)*\.?\s+)?(?:abstract|summary|keywords?|references?|bibliography|works cited|literature cited|"
+    r"^\W*(?:\d+(?:\.\d+)*\.?\s+)?(?:abstract|keywords?|references?|bibliography|works cited|literature cited|"
     r"acknowledge?ments?|funding|financial support|conflicts? of interest|competing interests?|declarations?|"
     r"disclosures?|author(?:s'?|'s)? contributions?|data availability|code availability|ethics|ethical approval|"
     r"supplementary|supporting information|appendix|appendices|abbreviations|notes|endnotes|footnotes|"
     r"highlights|graphical abstract|consent|citation|copyright|licen[cs]e)\b", re.I)
+SUMMARY = re.compile(r"^\W*(?:\d+(?:\.\d+)*\.?\s+)?summary\b", re.I)   # skipped only before the body (an abstract)
 CAPTION = re.compile(r"^\W*(?:table|figure|fig\.|chart|box|panel)\s*[A-Z]?\d", re.I)
 
 
@@ -86,14 +87,21 @@ def _words(s: str) -> list[str]:
 def body_paragraphs(md: str, max_paras: int = MAX_PARAS) -> list[tuple[str, str]]:
     """(section heading, paragraph text) of the paper's body paragraphs, in normalized text (text.normalize_paper).
     A heading at the top level (the title, "#") does not open a skipped section; any other heading sets the
-    section, and paragraphs under a SKIP_SECTION heading are left out. At most max_paras, evenly spaced."""
+    section, and paragraphs under a SKIP_SECTION heading are left out. A "Summary" section is left out only when it
+    comes before the body (an abstract under another name); a closing "Summary" is body text. At most max_paras, evenly spaced."""
     p = normalize_paper(md)
     out: list[tuple[str, str]] = []
-    section, skip = "", False
+    section, skip, body, headings = "", False, False, 0
     for u in p.units:
         t = p.text[u.start:u.end]
         if u.kind == "heading":
-            section, skip = t, bool(SKIP_SECTION.match(t))
+            headings += 1
+            if headings == 1 and not out:
+                section, skip = t, bool(SKIP_SECTION.match(t))    # the title
+                continue
+            section = t
+            skip = bool(SKIP_SECTION.match(t)) or (not body and bool(SUMMARY.match(t)))
+            body = body or not skip
             continue
         if u.kind != "paragraph" or skip or CAPTION.match(t) or t.lstrip().startswith(("$$", "\\[", "<")):
             continue
